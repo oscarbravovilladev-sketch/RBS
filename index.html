@@ -1224,7 +1224,7 @@ function startTransition(target) {
   loadProg(PRESETS[currentPresetName] ? PRESETS[currentPresetName].prog||'none' : 'none');
 
   if(transTimer) clearInterval(transTimer);
-  var steps=16, step=0; // 16 pasos x 250ms = 4 segundos
+  var steps=20, step=0; // 20 pasos x 250ms = 5 segundos
   transTimer=setInterval(function(){
     step++;
     var t=step/steps;
@@ -1248,6 +1248,7 @@ function startTransition(target) {
 }
 
 var holdMode = false;
+var firstSlotLoad = true;
 function toggleHold() {
   holdMode = !holdMode;
   document.getElementById('hold-btn').classList.toggle('active', holdMode);
@@ -1270,7 +1271,12 @@ function loadUserSlot(slot) {
   if (data) {
     try {
       var s=JSON.parse(data);
-      startTransition(s);
+      if(firstSlotLoad) {
+        firstSlotLoad=false;
+        unpackState(s);
+      } else {
+        startTransition(s);
+      }
       document.getElementById('recipe-info').textContent = 'Sonando Slot '+(slot+1)+' configurado, puedes sobreescribirlo de nuevo.';
     } catch(e) {}
   } else {
@@ -1419,8 +1425,8 @@ function loadPreset(name) {
 
   document.getElementById('recipe-info').textContent = pre.info;
 
-  // Si hay ciclo activo y audio corriendo, arrancar slot 1
-  if(slotDuration>0 && running) loadUserSlot(0);
+  // Si hay ciclo activo y audio corriendo, arrancar slot 1 directo
+  if(slotDuration>0 && running) { firstSlotLoad=true; loadUserSlot(0); }
 }
 
 function toggle() {
@@ -1499,6 +1505,7 @@ function toggle() {
   limiterNode.connect(outGain);
   outGain.connect(ctx.destination);
   running=true;
+  firstSlotLoad=true;
   document.getElementById('start-btn').textContent='DETENER';
   document.getElementById('start-btn').classList.add('active');
   document.getElementById('status').textContent='SR: '+sampleRate+'Hz'+(isMobile?' MOB':'')+' | '+currentRecipe;
