@@ -43,20 +43,19 @@
   .user-slot{position:relative;overflow:hidden;min-width:34px;padding:6px 12px;z-index:0}
   .user-slot .fill{position:absolute;left:0;top:0;bottom:0;width:0%;z-index:-1;
     transition:width 1s linear}
-  .user-slot.empty{color:#444;border-color:rgba(255,255,255,0.06)}
+  .user-slot.empty{color:#666;border-color:rgba(255,255,255,0.15)}
   .user-slot.saved{color:#b84;border-color:rgba(200,120,40,0.25)}
   .user-slot.saved:hover{color:#da7;background:rgba(200,120,40,0.08)}
-  .user-slot.active.saved{background:rgba(255,160,60,0.1);border-color:rgba(255,160,60,0.35);color:#fa6}
-  .user-slot.active.saved .fill{background:rgba(255,160,60,0.08)}
-  .user-slot.active.empty{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.18);color:#777}
-  .user-slot.active.empty .fill{background:rgba(255,255,255,0.04)}
+  .user-slot.active.saved,.user-slot.active.empty{background:rgba(255,160,60,0.1) !important;border-color:rgba(255,160,60,0.3) !important;color:#fa6 !important}
+  .user-slot.active .fill{background:rgba(255,160,60,0.08)}
   .slot-time{font-size:7px;color:#ddd;margin-left:3px}
+  #dir-content.dir-off{opacity:0.35;pointer-events:none}
   .help-wrap{position:relative;display:inline-block}
   .help-icon{display:inline-flex;align-items:center;justify-content:center;
     width:20px;height:20px;border-radius:50%;border:1px solid rgba(255,255,255,0.15);
     color:#555;font-size:10px;cursor:pointer;font-family:monospace}
   .help-icon:hover{color:#aaa;border-color:rgba(255,255,255,0.3)}
-  .help-tip{display:none;position:absolute;bottom:28px;left:50%;transform:translateX(-50%);
+  .help-tip{display:none;position:absolute;top:28px;left:50%;transform:translateX(-50%);
     width:280px;padding:10px 12px;background:#1a1a1a;border:1px solid rgba(255,255,255,0.12);
     border-radius:6px;font-size:9px;color:#999;line-height:1.6;text-align:left;z-index:10}
   .help-icon:hover+.help-tip,.help-tip:hover{display:block}
@@ -69,7 +68,7 @@
 
 <button id="start-btn" onclick="toggle()">INICIAR</button>
 
-<div class="presets">
+<div class="presets" id="recipe-btns">
   <button class="preset-btn active" onclick="loadPreset('drone')">DRONE</button>
   <button class="preset-btn" onclick="loadPreset('voces')">VOCES</button>
   <button class="preset-btn" onclick="loadPreset('om')">OM</button>
@@ -88,27 +87,31 @@
 
 <div class="sep"></div>
 <div class="section">DIRECTOR</div>
-<div class="presets" id="user-slots"></div>
-<div id="recipe-info">selecciona una receta</div>
-<div style="display:flex;gap:5px;justify-content:center;margin-bottom:8px">
-  <button class="preset-btn" onclick="doSave()">GUARDAR SLOT</button>
-  <button class="preset-btn" onclick="doReset()">RESET</button>
-  <button class="preset-btn" onclick="doResetAll()">RESET ALL</button>
+<div class="help-wrap" style="text-align:center;margin-bottom:8px">
+  <span class="help-icon">?</span>
+  <div class="help-tip">Elige una receta y pulsa INICIAR. Selecciona un ciclo de tiempo (30", 1', 3', 7') para activar el director. Cada slot puede guardar una configuración propia — los slots vacíos heredan el sonido del anterior. El director recorre los 8 slots con transiciones suaves, creando un discurso sonoro que evoluciona solo. Cada receta tiene su propio director y ciclo independientes. GUARDAR SLOT memoriza la escena actual. RESET SLOT borra solo ese slot. RESET ALL limpia todo el director.</div>
 </div>
+<div style="font-size:8px;color:#444;letter-spacing:1px;margin-bottom:4px;text-align:center">CICLOS DE TIEMPO</div>
 <div style="display:flex;gap:5px;align-items:center;justify-content:center;margin-bottom:8px">
-  <span style="font-size:8px;color:#444;letter-spacing:1px">CICLO</span>
+  <button class="preset-btn dur-btn active" onclick="setSlotDur(0)">OFF</button>
+  <span style="width:1px;height:14px;background:#333;margin:0 2px"></span>
   <button class="preset-btn dur-btn" onclick="setSlotDur(30)">30"</button>
   <button class="preset-btn dur-btn" onclick="setSlotDur(60)">1'</button>
-  <button class="preset-btn dur-btn active" onclick="setSlotDur(180)">3'</button>
+  <button class="preset-btn dur-btn" onclick="setSlotDur(180)">3'</button>
   <button class="preset-btn dur-btn" onclick="setSlotDur(420)">7'</button>
-  <button class="preset-btn dur-btn" onclick="setSlotDur(0)">OFF</button>
 </div>
-<div class="help-wrap" style="text-align:center;margin-bottom:12px">
-  <span class="help-icon">?</span>
-  <div class="help-tip">Elige una receta arriba. Ajusta los controles a tu gusto. Pulsa un slot (1-8) y GUARDAR SLOT para memorizar esa escena. Los slots vacios mantienen el sonido anterior. Elige un CICLO (1', 3', 7') y el director recorrera tus escenas con transiciones suaves. Cada receta tiene su propio director. RESET borra el slot activo. RESET ALL limpia todo.</div>
+<div id="dir-content" class="dir-off">
+<div style="font-size:8px;color:#444;letter-spacing:1px;margin-bottom:4px;text-align:center">SLOTS</div>
+<div class="presets" id="user-slots"></div>
+<div style="font-size:8px;color:#444;letter-spacing:1px;margin:4px 0;text-align:center">ACCIONES</div>
+<div style="display:flex;gap:5px;justify-content:center;margin-bottom:8px">
+  <button class="preset-btn dir-action" onclick="doSave()">GUARDAR SLOT</button>
+  <button class="preset-btn dir-action" onclick="doReset()">RESET SLOT</button>
+  <button class="preset-btn dir-action" onclick="doResetAll()">RESET ALL</button>
 </div>
-
+</div>
 <div class="sep"></div>
+<div id="recipe-info" style="color:#fa6;margin:8px 0">selecciona una receta</div>
 <div class="section">MASTER</div>
 
 <div class="ctrl">
@@ -1059,21 +1062,21 @@ function loadUserSlot(slot) {
   if(slotDuration===0) return;
   activeUserSlot = slot;
   highlightUserSlots();
-  startSlotTimer();
+  if(running) startSlotTimer();
   document.querySelectorAll('.presets:first-of-type .preset-btn').forEach(function(b){b.classList.remove('active');});
   var data = localStorage.getItem(slotKey(slot));
   if (data) {
     try {
       var s=JSON.parse(data);
       startTransition(s);
-      document.getElementById('recipe-info').textContent = 'Slot '+(slot+1);
+      document.getElementById('recipe-info').textContent = 'Sonando Slot '+(slot+1)+' configurado';
     } catch(e) {}
   } else {
-    document.getElementById('recipe-info').textContent = 'Slot '+(slot+1)+' — ajusta y pulsa GUARDAR';
+    document.getElementById('recipe-info').textContent = 'Slot '+(slot+1)+' — ajusta y pulsa GUARDAR o deja sonar la configuración actual';
   }
 }
 
-var slotTimer=null, slotElapsed=0, slotDuration=parseInt(localStorage.getItem('jesidi_dur'))||180;
+var slotTimer=null, slotElapsed=0, slotDuration=parseInt(localStorage.getItem('jesidi_drone_dur'))||0;
 
 function highlightUserSlots() {
   document.querySelectorAll('.user-slot').forEach(function(b, i) {
@@ -1086,12 +1089,13 @@ function highlightUserSlots() {
 
 function setSlotDur(d) {
   slotDuration=d;
-  localStorage.setItem('jesidi_dur',d);
+  localStorage.setItem('jesidi_'+currentPresetName+'_dur',d);
   document.querySelectorAll('.dur-btn').forEach(function(b){
     var t=b.textContent;
     var v=t==='OFF'?0:t.indexOf('"')>0?parseInt(t):parseInt(t)*60;
     b.classList.toggle('active',v===d);
   });
+  document.getElementById('dir-content').classList.toggle('dir-off',d===0);
   if(d===0){
     activeUserSlot=-1;
     highlightUserSlots();
@@ -1163,8 +1167,16 @@ function loadPreset(name) {
   if(!pre) return;
   currentPresetName = name;
   activeUserSlot = -1;
-  highlightUserSlots();
   stopSlotTimer();
+  // Cargar duracion guardada de esta receta
+  slotDuration=parseInt(localStorage.getItem('jesidi_'+name+'_dur'))||0;
+  highlightUserSlots();
+  document.getElementById('dir-content').classList.toggle('dir-off',slotDuration===0);
+  document.querySelectorAll('.dur-btn').forEach(function(b){
+    var t=b.textContent;
+    var v=t==='OFF'?0:t.indexOf('"')>0?parseInt(t):parseInt(t)*60;
+    b.classList.toggle('active',v===slotDuration);
+  });
 
   // Check for saved custom version
   var saved = localStorage.getItem('jesidi_'+name);
@@ -1199,7 +1211,7 @@ function loadPreset(name) {
 
   updateAllSliders();
 
-  document.querySelectorAll('.preset-btn').forEach(function(b){
+  document.querySelectorAll('#recipe-btns .preset-btn').forEach(function(b){
     b.classList.toggle('active',b.textContent.trim().toLowerCase()===name);
   });
 
@@ -1210,6 +1222,7 @@ function toggle() {
   if(running) {
     scriptNode.disconnect(); ctx.close(); ctx=null;
     running=false;
+    stopSlotTimer();
     document.getElementById('start-btn').textContent='INICIAR';
     document.getElementById('start-btn').classList.remove('active');
     document.getElementById('status').textContent='';
@@ -1257,12 +1270,23 @@ function toggle() {
   document.getElementById('start-btn').textContent='DETENER';
   document.getElementById('start-btn').classList.add('active');
   document.getElementById('status').textContent='SR: '+sampleRate+'Hz | '+currentRecipe;
+  // Auto-arrancar director si hay ciclo seleccionado
+  if(slotDuration>0){
+    if(activeUserSlot<0) loadUserSlot(0);
+    else startSlotTimer();
+  }
 }
 
 // Init
 loadRecipe('consonante');
 loadProg('none');
-setSlotDur(slotDuration);
+// Solo highlight del boton, no arrancar director
+document.querySelectorAll('.dur-btn').forEach(function(b){
+  var t=b.textContent;
+  var v=t==='OFF'?0:t.indexOf('"')>0?parseInt(t):parseInt(t)*60;
+  b.classList.toggle('active',v===slotDuration);
+});
+document.getElementById('dir-content').classList.toggle('dir-off',slotDuration===0);
 </script>
 </body>
 </html>
