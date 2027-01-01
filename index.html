@@ -6,9 +6,10 @@
 <title>RBS — Resonance Box Sound</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
+  button{cursor:pointer}
   body{background:#0a0a0a;color:#ccc;font-family:monospace;
        padding:20px;display:flex;flex-direction:column;align-items:center;min-height:100vh}
-  h1{font-size:20px;letter-spacing:6px;color:#8a7060;margin-bottom:6px}
+  h1{font-size:20px;letter-spacing:6px;color:#fa6;margin-bottom:6px}
   .sub{font-size:11px;color:#555;margin-bottom:16px}
   #start-btn{
     background:rgba(255,255,255,0.08);border:1px solid rgba(138,112,96,0.3);
@@ -42,13 +43,13 @@
     transition:color 0.5s;
     background:rgba(138,112,96,0.06);border-radius:6px;padding:8px 12px;
   }
-  .user-slot{min-width:34px;padding:6px 12px}
+  .user-slot{width:52px;min-width:52px;max-width:52px;padding:6px 0;text-align:center}
   .user-slot.empty{color:#666;border-color:rgba(255,255,255,0.15)}
   .user-slot.saved{color:#b84;border-color:rgba(200,120,40,0.25)}
   .user-slot.saved:hover{color:#da7;background:rgba(200,120,40,0.08)}
   .user-slot.active.saved{border-color:rgba(255,160,60,0.4);color:#fa6}
   .user-slot.active.empty{border-color:rgba(255,255,255,0.3);color:#aaa}
-  .slot-time{font-size:7px;color:inherit;margin-left:3px;opacity:0.7}
+  .slot-time{display:block;font-size:7px;color:inherit;opacity:0.7;min-height:10px}
   .hold-btn{font-size:9px;font-family:monospace;font-weight:bold;letter-spacing:1px;
     padding:4px 8px;border-radius:4px;cursor:pointer;user-select:none;flex-shrink:0;
     background:rgba(80,130,200,0.08);border:1px solid rgba(80,130,200,0.25);color:rgba(100,150,220,0.5);
