@@ -494,6 +494,8 @@ var melodySampleCount=0;
 var melodyScale=[];
 var melodyGlideAlpha=0;
 var melodyEnvLevel=0;
+// Per-buffer precomputed values (avoid Math.exp per sample)
+var _melDecayRate=1, _samplesPerChord=1, _samplesPerNote=1, _melFloor=0;
 
 // Melody composer — celulas melodicas (inspirado en j-FM2)
 var CELL_PRESETS = {
@@ -838,10 +840,8 @@ function gen() {
 
   // Chord FM voices
   if(P.chordVol>0.001 && currentProg.length>0) {
-    // Advance chord timer
     chordSampleCount++;
-    var samplesPerChord = P.chordSpeed * sampleRate;
-    if(chordSampleCount >= samplesPerChord) {
+    if(chordSampleCount >= _samplesPerChord) {
       chordSampleCount = 0;
       chordIdx = (chordIdx + 1) % currentProg.length;
       var chord = currentProg[chordIdx];
@@ -849,72 +849,58 @@ function gen() {
         chordTargetFreq[i] = P.baseHz * chord[i];
       }
     }
-
-    // Envelope: fade in/out 15% of chord duration
-    var progress = chordSampleCount / samplesPerChord;
+    var progress = chordSampleCount / _samplesPerChord;
     var env = 1.0;
     if(progress < 0.15) env = progress / 0.15;
     else if(progress > 0.85) env = (1.0 - progress) / 0.15;
 
     var cMix = 0;
-    for(var i=0; i<3; i++) {
-      // Glide towards target frequency
+    var chVoices = isMobile ? 2 : 3;
+    for(var i=0; i<chVoices; i++) {
       chordCurrentFreq[i] += (chordTargetFreq[i] - chordCurrentFreq[i]) * chordGlideAlpha;
-
-      // FM: modulator at 2:1 ratio
-      var modVal = lkS(chordModPh[i]) * P.fmDepth;
-      chordModPh[i] = adv(chordModPh[i], chordCurrentFreq[i] * 2);
-
-      // Carrier + FM modulation
-      var ph = chordCarrPh[i] + modVal;
-      ph = ph - Math.floor(ph);
-      var am = 0.7 + 0.3 * lkS(chordAmPh[i]);
-      chordAmPh[i] = adv(chordAmPh[i], 0.06 + i*0.02);
-
-      cMix += lkS(ph) * CHORD_GAINS[i] * am * env;
-      chordCarrPh[i] = adv(chordCarrPh[i], chordCurrentFreq[i]);
+      if(isMobile) {
+        // Mobile: sine directa, sin FM ni AM
+        cMix += lkS(chordCarrPh[i]) * CHORD_GAINS[i] * env;
+        chordCarrPh[i] = adv(chordCarrPh[i], chordCurrentFreq[i]);
+      } else {
+        var modVal = lkS(chordModPh[i]) * P.fmDepth;
+        chordModPh[i] = adv(chordModPh[i], chordCurrentFreq[i] * 2);
+        var ph = chordCarrPh[i] + modVal;
+        ph = ph - Math.floor(ph);
+        var am = 0.7 + 0.3 * lkS(chordAmPh[i]);
+        chordAmPh[i] = adv(chordAmPh[i], 0.06 + i*0.02);
+        cMix += lkS(ph) * CHORD_GAINS[i] * am * env;
+        chordCarrPh[i] = adv(chordCarrPh[i], chordCurrentFreq[i]);
+      }
     }
     out += cMix * P.chordVol;
   }
 
-  // Melody — frasecillas con tono claro
+  // Melody
   if(P.melodyVol>0.001 && melodyScale.length>0) {
     melodySampleCount++;
-    var samplesPerNote = P.melodySpeed * sampleRate;
-    if(melodySampleCount >= samplesPerNote) {
+    if(melodySampleCount >= _samplesPerNote) {
       melodySampleCount = 0;
-      if(nextMelodyNote()) {
-        melodyEnvLevel = 1.0; // strike!
-      }
+      if(nextMelodyNote()) melodyEnvLevel = 1.0;
     }
-
-    // Decay: melSustain 0=campana rapida, 1=nota infinita
-    var dk = -4.6 + P.melSustain * 4.1; // -4.6 (bell) to -0.5 (singing)
-    var decayRate = Math.exp(dk / (P.melodySpeed * sampleRate * 0.8));
-    melodyEnvLevel *= decayRate;
-    var floor = P.melSustain * 0.25;
-    if(melodyEnvLevel < floor) melodyEnvLevel = floor;
-
-    // Glide rapido (~30ms)
+    melodyEnvLevel *= _melDecayRate;
+    if(melodyEnvLevel < _melFloor) melodyEnvLevel = _melFloor;
     melodyFreq += (melodyTargetFreq - melodyFreq) * melodyGlideAlpha;
-
-    // Al unisono con la fundamental — notas graves y calidas
     var mHz = melodyFreq;
-
-    // FM sub-armonico (0.5:1) — engorda sin añadir brillo
-    var mModVal = lkS(melodyModPh) * P.melodyFM;
-    melodyModPh = adv(melodyModPh, mHz * 0.5);
-
-    // Vibrato sutil (5.2 Hz)
-    var mVib = lkS(melodyVibPh) * 0.8;
-    melodyVibPh = adv(melodyVibPh, 5.2);
-
-    // Carrier + FM + vibrato
-    var mPh = melodyCarrPh + mModVal;
-    mPh = mPh - Math.floor(mPh);
-
-    out += lkT(mPh) * melodyEnvLevel * P.melodyVol * 0.7;
-    melodyCarrPh = adv(melodyCarrPh, mHz + mVib);
+    if(isMobile) {
+      // Mobile: triangular directa, sin FM ni vibrato
+      out += lkT(melodyCarrPh) * melodyEnvLevel * P.melodyVol * 0.7;
+      melodyCarrPh = adv(melodyCarrPh, mHz);
+    } else {
+      var mModVal = lkS(melodyModPh) * P.melodyFM;
+      melodyModPh = adv(melodyModPh, mHz * 0.5);
+      var mVib = lkS(melodyVibPh) * 0.8;
+      melodyVibPh = adv(melodyVibPh, 5.2);
+      var mPh = melodyCarrPh + mModVal;
+      mPh = mPh - Math.floor(mPh);
+      out += lkT(mPh) * melodyEnvLevel * P.melodyVol * 0.7;
+      melodyCarrPh = adv(melodyCarrPh, mHz + mVib);
+    }
   }
 
   out*=P.masterVol;
@@ -1251,10 +1237,16 @@ function toggle() {
   melodyEnvLevel=0;
   buildMelodyScale();
 
-  var bs = isMobile ? 2048 : 1024;
+  var bs = isMobile ? 4096 : 1024;
   binPhaseL=0; binPhaseR=0;
   scriptNode=ctx.createScriptProcessor(bs,0,2);
   scriptNode.onaudioprocess=function(e){
+    // Precomputar valores costosos una vez por buffer (no por sample)
+    var dk = -4.6 + P.melSustain * 4.1;
+    _melDecayRate = Math.exp(dk / (P.melodySpeed * sampleRate * 0.8));
+    _melFloor = P.melSustain * 0.25;
+    _samplesPerChord = P.chordSpeed * sampleRate;
+    _samplesPerNote = P.melodySpeed * sampleRate;
     var oL=e.outputBuffer.getChannelData(0);
     var oR=e.outputBuffer.getChannelData(1);
     var bv=P.binauralVol, bb=P.binauralBeat, bHz=P.baseHz;
@@ -1271,15 +1263,18 @@ function toggle() {
       oR[i]=softClip(s+bR);
     }
   };
-  // Limiter/compresor — protege altavoces pequeños de móvil
+  // Limiter/compresor — protege altavoces pequeños de móvil y tablet
   limiterNode=ctx.createDynamicsCompressor();
-  limiterNode.threshold.value=isMobile?-12:-6;
-  limiterNode.knee.value=10;
-  limiterNode.ratio.value=isMobile?8:4;
-  limiterNode.attack.value=0.003;
-  limiterNode.release.value=0.15;
+  limiterNode.threshold.value=isMobile?-18:-6;
+  limiterNode.knee.value=6;
+  limiterNode.ratio.value=isMobile?12:4;
+  limiterNode.attack.value=0.002;
+  limiterNode.release.value=0.1;
+  var outGain=ctx.createGain();
+  outGain.gain.value=isMobile?0.6:1.0;
   scriptNode.connect(limiterNode);
-  limiterNode.connect(ctx.destination);
+  limiterNode.connect(outGain);
+  outGain.connect(ctx.destination);
   running=true;
   document.getElementById('start-btn').textContent='DETENER';
   document.getElementById('start-btn').classList.add('active');
