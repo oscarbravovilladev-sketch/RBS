@@ -1494,7 +1494,7 @@ function toggle() {
   limiterNode.attack.value=0.002;
   limiterNode.release.value=0.1;
   var outGain=ctx.createGain();
-  outGain.gain.value=isMobile?0.6:1.0;
+  outGain.gain.value=isMobile?0.4:1.0;
   scriptNode.connect(limiterNode);
   limiterNode.connect(outGain);
   outGain.connect(ctx.destination);
