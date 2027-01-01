@@ -51,6 +51,15 @@
   .user-slot.active.empty{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.18);color:#777}
   .user-slot.active.empty .fill{background:rgba(255,255,255,0.04)}
   .slot-time{font-size:7px;color:#ddd;margin-left:3px}
+  .help-wrap{position:relative;display:inline-block}
+  .help-icon{display:inline-flex;align-items:center;justify-content:center;
+    width:20px;height:20px;border-radius:50%;border:1px solid rgba(255,255,255,0.15);
+    color:#555;font-size:10px;cursor:pointer;font-family:monospace}
+  .help-icon:hover{color:#aaa;border-color:rgba(255,255,255,0.3)}
+  .help-tip{display:none;position:absolute;bottom:28px;left:50%;transform:translateX(-50%);
+    width:280px;padding:10px 12px;background:#1a1a1a;border:1px solid rgba(255,255,255,0.12);
+    border-radius:6px;font-size:9px;color:#999;line-height:1.6;text-align:left;z-index:10}
+  .help-icon:hover+.help-tip,.help-tip:hover{display:block}
 </style>
 </head>
 <body>
@@ -77,22 +86,26 @@
   <button class="preset-btn" onclick="loadPreset('procesion')">PROCESION</button>
 </div>
 
+<div class="sep"></div>
+<div class="section">DIRECTOR</div>
+<div class="presets" id="user-slots"></div>
 <div id="recipe-info">selecciona una receta</div>
-<div style="display:flex;gap:6px;margin:8px 0">
+<div style="display:flex;gap:5px;justify-content:center;margin-bottom:8px">
   <button class="preset-btn" onclick="doSave()">GUARDAR SLOT</button>
   <button class="preset-btn" onclick="doReset()">RESET</button>
   <button class="preset-btn" onclick="doResetAll()">RESET ALL</button>
 </div>
-
-<div class="section" style="margin-top:6px">DIRECTOR</div>
-<div class="presets" id="user-slots"></div>
-<div style="display:flex;gap:5px;align-items:center;margin-bottom:12px">
+<div style="display:flex;gap:5px;align-items:center;justify-content:center;margin-bottom:8px">
   <span style="font-size:8px;color:#444;letter-spacing:1px">CICLO</span>
   <button class="preset-btn dur-btn" onclick="setSlotDur(30)">30"</button>
   <button class="preset-btn dur-btn" onclick="setSlotDur(60)">1'</button>
   <button class="preset-btn dur-btn active" onclick="setSlotDur(180)">3'</button>
   <button class="preset-btn dur-btn" onclick="setSlotDur(420)">7'</button>
   <button class="preset-btn dur-btn" onclick="setSlotDur(0)">OFF</button>
+</div>
+<div class="help-wrap" style="text-align:center;margin-bottom:12px">
+  <span class="help-icon">?</span>
+  <div class="help-tip">Elige una receta arriba. Ajusta los controles a tu gusto. Pulsa un slot (1-8) y GUARDAR SLOT para memorizar esa escena. Los slots vacios mantienen el sonido anterior. Elige un CICLO (1', 3', 7') y el director recorrera tus escenas con transiciones suaves. Cada receta tiene su propio director. RESET borra el slot activo. RESET ALL limpia todo.</div>
 </div>
 
 <div class="sep"></div>
@@ -1000,7 +1013,9 @@ function doResetAll() {
 // --- Transiciones suaves entre slots ---
 var transTimer=null, transFrom={}, transTo={}, transProgress=0;
 var TRANS_KEYS=['baseHz','carrierVol','fifthVol','padVol','earthVol','choirVol',
-  'warmth','earthDetune','amDepth','chordVol','fmDepth','chordSpeed',
+  'warmth','carrierDetune','earthDetune','padDetune','choirSpread',
+  'vibratoDepth','driftScale','amDepth',
+  'chordVol','fmDepth','chordSpeed',
   'melodyVol','melodySpeed','melodyFM','melSustain',
   'binauralVol','binauralBeat','masterVol'];
 
@@ -1014,6 +1029,7 @@ function startTransition(target) {
   if(target._recipe) loadRecipe(target._recipe);
   if(target._melStyle) setMelStyle(target._melStyle);
   if(target._melScale) setMelScale(target._melScale);
+  loadProg(PRESETS[currentPresetName] ? PRESETS[currentPresetName].prog||'none' : 'none');
 
   if(transTimer) clearInterval(transTimer);
   var steps=60, step=0; // 60 pasos x 250ms = 15 segundos
@@ -1031,6 +1047,9 @@ function startTransition(target) {
     updateAllSliders();
     if(step>=steps){
       clearInterval(transTimer); transTimer=null;
+      for(var k in transTo){ if(k[0]!=='_') P[k]=transTo[k]; }
+      recalc();
+      updateAllSliders();
       setBin(P.binauralBeat);
     }
   },250);
