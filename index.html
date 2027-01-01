@@ -1494,13 +1494,13 @@ function toggle() {
   };
   // Limiter/compresor — protege altavoces pequeños de móvil y tablet
   limiterNode=ctx.createDynamicsCompressor();
-  limiterNode.threshold.value=isMobile?-24:-6;
-  limiterNode.knee.value=isMobile?3:6;
-  limiterNode.ratio.value=isMobile?20:4;
-  limiterNode.attack.value=isMobile?0.001:0.002;
-  limiterNode.release.value=isMobile?0.05:0.1;
+  limiterNode.threshold.value=isMobile?-12:-6;
+  limiterNode.knee.value=6;
+  limiterNode.ratio.value=isMobile?8:4;
+  limiterNode.attack.value=0.003;
+  limiterNode.release.value=isMobile?0.15:0.1;
   var outGain=ctx.createGain();
-  outGain.gain.value=isMobile?0.3:1.0;
+  outGain.gain.value=isMobile?0.35:1.0;
   scriptNode.connect(limiterNode);
   limiterNode.connect(outGain);
   outGain.connect(ctx.destination);
