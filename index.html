@@ -1191,17 +1191,15 @@ function doReset() {
 }
 
 function doResetAll() {
-  // Borrar TODO lo de jesidi en localStorage
-  var keys=[];
-  for(var i=0;i<localStorage.length;i++) keys.push(localStorage.key(i));
-  for(var i=0;i<keys.length;i++){
-    if(keys[i].indexOf('jesidi_')===0 && keys[i]!=='jesidi_dur') localStorage.removeItem(keys[i]);
-  }
+  // Borrar solo slots y duracion del preset actual
+  for(var i=0;i<8;i++) localStorage.removeItem(slotKey(i));
+  localStorage.removeItem('jesidi_'+currentPresetName+'_dur');
+  localStorage.removeItem('jesidi_'+currentPresetName);
   activeUserSlot = -1;
   highlightUserSlots();
   stopSlotTimer();
   loadPreset(currentPresetName);
-  document.getElementById('recipe-info').textContent = 'Director borrado';
+  document.getElementById('recipe-info').textContent = 'Director de '+currentPresetName.toUpperCase()+' borrado';
 }
 
 // --- Transiciones suaves entre slots ---
