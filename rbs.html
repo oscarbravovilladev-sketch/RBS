@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RBS — Resonance Box Sound</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0a0a0a;color:#ccc;font-family:monospace;
+       padding:20px;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+  h1{font-size:14px;letter-spacing:4px;color:#666;margin-bottom:6px}
+  .sub{font-size:11px;color:#444;margin-bottom:16px}
+  #start-btn{
+    background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);
+    color:#aaa;font-family:monospace;font-size:13px;padding:10px 28px;
+    border-radius:6px;cursor:pointer;margin-bottom:14px;letter-spacing:2px;
+  }
+  #start-btn:hover{background:rgba(255,255,255,0.15)}
+  #start-btn.active{background:rgba(255,160,60,0.1);border-color:rgba(255,160,60,0.3);color:#fa6}
+  .presets{display:flex;gap:5px;margin-bottom:16px;flex-wrap:wrap;justify-content:center;max-width:420px}
+  .preset-btn{
+    background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);
+    color:#777;font-family:monospace;font-size:9px;padding:5px 10px;
+    border-radius:4px;cursor:pointer;letter-spacing:1px;
+  }
+  .preset-btn:hover{background:rgba(255,255,255,0.12);color:#aaa}
+  .preset-btn.active{background:rgba(255,160,60,0.1);border-color:rgba(255,160,60,0.3);color:#fa6}
+  .ctrl{width:100%;max-width:360px;margin-bottom:12px}
+  .ctrl label{display:flex;justify-content:space-between;font-size:10px;color:#555;margin-bottom:3px}
+  .ctrl label span{color:#888;font-weight:bold}
+  input[type=range]{-webkit-appearance:none;width:100%;height:24px;background:transparent;outline:none}
+  input[type=range]::-webkit-slider-runnable-track{height:3px;background:#222;border-radius:2px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;
+    background:#777;border-radius:50%;margin-top:-8px;cursor:pointer}
+  .sep{width:50px;height:1px;background:#1a1a1a;margin:10px auto}
+  .section{font-size:9px;color:#444;letter-spacing:2px;margin:4px 0 8px;text-transform:uppercase}
+  #status{font-size:10px;color:#444;margin-top:12px}
+  #recipe-info{
+    max-width:360px;text-align:center;font-size:10px;color:#555;
+    line-height:1.6;margin-top:8px;min-height:40px;
+    transition:color 0.5s;
+  }
+  .user-slot{position:relative;overflow:hidden;min-width:34px;padding:6px 12px;z-index:0}
+  .user-slot .fill{position:absolute;left:0;top:0;bottom:0;width:0%;z-index:-1;
+    transition:width 1s linear}
+  .user-slot.empty{color:#444;border-color:rgba(255,255,255,0.06)}
+  .user-slot.saved{color:#b84;border-color:rgba(200,120,40,0.25)}
+  .user-slot.saved:hover{color:#da7;background:rgba(200,120,40,0.08)}
+  .user-slot.active.saved{background:rgba(255,160,60,0.1);border-color:rgba(255,160,60,0.35);color:#fa6}
+  .user-slot.active.saved .fill{background:rgba(255,160,60,0.08)}
+  .user-slot.active.empty{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.18);color:#777}
+  .user-slot.active.empty .fill{background:rgba(255,255,255,0.04)}
+  .slot-time{font-size:7px;color:#ddd;margin-left:3px}
+</style>
+</head>
+<body>
+
+<h1>RBS</h1>
+<div class="sub">resonance box sound</div>
+
+<button id="start-btn" onclick="toggle()">INICIAR</button>
+
+<div class="presets">
+  <button class="preset-btn active" onclick="loadPreset('drone')">DRONE</button>
+  <button class="preset-btn" onclick="loadPreset('voces')">VOCES</button>
+  <button class="preset-btn" onclick="loadPreset('om')">OM</button>
+  <button class="preset-btn" onclick="loadPreset('catedral')">CATEDRAL</button>
+  <button class="preset-btn" onclick="loadPreset('gamelan')">GAMELAN</button>
+  <button class="preset-btn" onclick="loadPreset('septimal')">SEPTIMAL</button>
+  <button class="preset-btn" onclick="loadPreset('oceano')">OCEANO</button>
+  <button class="preset-btn" onclick="loadPreset('cristal')">CRISTAL</button>
+  <button class="preset-btn" onclick="loadPreset('abismo')">ABISMO</button>
+  <button class="preset-btn" onclick="loadPreset('aurora')">AURORA</button>
+  <button class="preset-btn" onclick="loadPreset('cuenco')">CUENCO</button>
+  <button class="preset-btn" onclick="loadPreset('acordes')">ACORDES</button>
+  <button class="preset-btn" onclick="loadPreset('mantra')">MANTRA</button>
+  <button class="preset-btn" onclick="loadPreset('procesion')">PROCESION</button>
+</div>
+
+<div id="recipe-info">selecciona una receta</div>
+<div style="display:flex;gap:6px;margin:8px 0">
+  <button class="preset-btn" onclick="doSave()">GUARDAR SLOT</button>
+  <button class="preset-btn" onclick="doReset()">RESET</button>
+  <button class="preset-btn" onclick="doResetAll()">RESET ALL</button>
+</div>
+
+<div class="section" style="margin-top:6px">DIRECTOR</div>
+<div class="presets" id="user-slots"></div>
+<div style="display:flex;gap:5px;align-items:center;margin-bottom:12px">
+  <span style="font-size:8px;color:#444;letter-spacing:1px">CICLO</span>
+  <button class="preset-btn dur-btn" onclick="setSlotDur(30)">30"</button>
+  <button class="preset-btn dur-btn" onclick="setSlotDur(60)">1'</button>
+  <button class="preset-btn dur-btn active" onclick="setSlotDur(180)">3'</button>
+  <button class="preset-btn dur-btn" onclick="setSlotDur(420)">7'</button>
+  <button class="preset-btn dur-btn" onclick="setSlotDur(0)">OFF</button>
+</div>
+
+<div class="sep"></div>
+<div class="section">MASTER</div>
+
+<div class="ctrl">
+  <label>VOLUMEN <span id="vv">75%</span></label>
+  <input type="range" id="sl_vol" min="0" max="100" value="75"
+         oninput="P.masterVol=this.value/100;U('vv',this.value+'%')">
+</div>
+<div class="ctrl">
+  <label>FRECUENCIA <span id="hv">136.1 Hz</span></label>
+  <input type="range" id="sl_hz" min="27" max="963" value="136" step="0.1"
+         oninput="setHz(this.value);U('hv',parseFloat(this.value).toFixed(1)+' Hz')">
+</div>
+<div class="ctrl">
+  <div style="display:flex;gap:4px;flex-wrap:wrap">
+    <button class="preset-btn" onclick="setFq(136.1)">OM</button>
+    <button class="preset-btn" onclick="setFq(174)">174</button>
+    <button class="preset-btn" onclick="setFq(285)">285</button>
+    <button class="preset-btn" onclick="setFq(396)">396</button>
+    <button class="preset-btn" onclick="setFq(417)">417</button>
+    <button class="preset-btn" onclick="setFq(432)">432</button>
+    <button class="preset-btn" onclick="setFq(528)">528</button>
+    <button class="preset-btn" onclick="setFq(639)">639</button>
+    <button class="preset-btn" onclick="setFq(741)">741</button>
+    <button class="preset-btn" onclick="setFq(852)">852</button>
+    <button class="preset-btn" onclick="setFq(963)">963</button>
+  </div>
+</div>
+
+<div class="sep"></div>
+<div class="section">CAPAS</div>
+
+<div class="ctrl">
+  <label>CARRIER <span id="cv">0.30</span></label>
+  <input type="range" id="sl_carrier" min="0" max="100" value="30"
+         oninput="P.carrierVol=this.value/100;U('cv',f2(this.value/100))">
+</div>
+<div class="ctrl">
+  <label>QUINTA <span id="fv">0.15</span></label>
+  <input type="range" id="sl_fifth" min="0" max="100" value="15"
+         oninput="P.fifthVol=this.value/100;U('fv',f2(this.value/100))">
+</div>
+<div class="ctrl">
+  <label>PADS <span id="pv">0.12</span></label>
+  <input type="range" id="sl_pad" min="0" max="100" value="12"
+         oninput="P.padVol=this.value/100;U('pv',f2(this.value/100))">
+</div>
+<div class="ctrl">
+  <label>EARTH <span id="ev">0.80</span></label>
+  <input type="range" id="sl_earth" min="0" max="100" value="80"
+         oninput="P.earthVol=this.value/100;U('ev',f2(this.value/100))">
+</div>
+<div class="ctrl">
+  <label>CORO <span id="chv">0.00</span></label>
+  <input type="range" id="sl_choir" min="0" max="100" value="0"
+         oninput="P.choirVol=this.value/100;U('chv',f2(this.value/100))">
+</div>
+
+<div class="sep"></div>
+<div class="section">ACORDES FM</div>
+
+<div class="ctrl">
+  <label>ACORDE VOL <span id="acv">0.00</span></label>
+  <input type="range" id="sl_chordvol" min="0" max="100" value="0"
+         oninput="P.chordVol=this.value/100;U('acv',f2(this.value/100))">
+</div>
+<div class="ctrl">
+  <label>FM DEPTH <span id="fmv">0.10</span></label>
+  <input type="range" id="sl_fmdepth" min="0" max="100" value="10"
+         oninput="P.fmDepth=this.value/100;U('fmv',f2(this.value/100))">
+</div>
+<div class="ctrl">
+  <label>CHORD SPEED s <span id="spv">12</span></label>
+  <input type="range" id="sl_chordspeed" min="4" max="40" value="12" step="1"
+         oninput="P.chordSpeed=parseFloat(this.value);U('spv',this.value)">
+</div>
+
+<div class="sep"></div>
+<div class="section">MELODIA</div>
+
+<div class="ctrl">
+  <label>MELODY VOL <span id="mlv">0.00</span></label>
+  <input type="range" id="sl_melodyvol" min="0" max="50" value="0"
+         oninput="P.melodyVol=this.value/100;U('mlv',f2(this.value/100))">
+</div>
+<div class="ctrl">
+  <label>NOTE SPEED s <span id="msv">5</span></label>
+  <input type="range" id="sl_melodyspeed" min="2" max="20" value="5" step="0.5"
+         oninput="P.melodySpeed=parseFloat(this.value);U('msv',parseFloat(this.value).toFixed(1))">
+</div>
+<div class="ctrl">
+  <label>MELODY FM <span id="mfv">0.15</span></label>
+  <input type="range" id="sl_melodyfm" min="0" max="100" value="15"
+         oninput="P.melodyFM=this.value/100;U('mfv',f2(this.value/100))">
+</div>
+<div class="ctrl">
+  <label>SUSTAIN <span id="suv">50%</span></label>
+  <input type="range" id="sl_sustain" min="0" max="100" value="50"
+         oninput="P.melSustain=this.value/100;U('suv',this.value+'%')">
+</div>
+<div class="ctrl">
+  <label>FRASES <span id="msty">contemplativo</span></label>
+  <div style="display:flex;gap:4px;flex-wrap:wrap">
+    <button class="preset-btn mel-style active" onclick="setMelStyle('contemplativo')">CONTEMPL</button>
+    <button class="preset-btn mel-style" onclick="setMelStyle('campana')">CAMPANA</button>
+    <button class="preset-btn mel-style" onclick="setMelStyle('narrativo')">NARRATIVO</button>
+    <button class="preset-btn mel-style" onclick="setMelStyle('ondulante')">ONDULANTE</button>
+    <button class="preset-btn mel-style" onclick="setMelStyle('espacial')">ESPACIAL</button>
+  </div>
+</div>
+<div class="ctrl">
+  <label>ESCALA <span id="mscl">Pentatonica</span></label>
+  <div style="display:flex;gap:4px;flex-wrap:wrap">
+    <button class="preset-btn mel-scale active" onclick="setMelScale('Pentatonica')">Pentatonica</button>
+    <button class="preset-btn mel-scale" onclick="setMelScale('Pura')">Pura</button>
+    <button class="preset-btn mel-scale" onclick="setMelScale('Luminosa')">Luminosa</button>
+    <button class="preset-btn mel-scale" onclick="setMelScale('Profunda')">Profunda</button>
+    <button class="preset-btn mel-scale" onclick="setMelScale('Quintas')">Quintas</button>
+  </div>
+</div>
+
+<div class="sep"></div>
+<div class="section">BINAURAL</div>
+
+<div class="ctrl">
+  <label>BINAURAL VOL <span id="bvv">0.00</span></label>
+  <input type="range" id="sl_binvol" min="0" max="100" value="0"
+         oninput="P.binauralVol=this.value/100;U('bvv',f2(this.value/100))">
+</div>
+<div class="ctrl">
+  <div style="display:flex;gap:4px;flex-wrap:wrap">
+    <button class="preset-btn bin-btn" onclick="setBin(0)">OFF</button>
+    <button class="preset-btn bin-btn" onclick="setBin(2)">DELTA 2</button>
+    <button class="preset-btn bin-btn" onclick="setBin(6)">THETA 6</button>
+    <button class="preset-btn bin-btn" onclick="setBin(10)">ALPHA 10</button>
+    <button class="preset-btn bin-btn" onclick="setBin(20)">BETA 20</button>
+    <button class="preset-btn bin-btn" onclick="setBin(40)">GAMMA 40</button>
+  </div>
+</div>
+
+<div class="sep"></div>
+<div class="section">TEXTURA</div>
+
+<div class="ctrl">
+  <label>WARMTH <span id="wv">0.85</span></label>
+  <input type="range" id="sl_warmth" min="0" max="100" value="85"
+         oninput="P.warmth=this.value/100;recalc();U('wv',f2(this.value/100))">
+</div>
+<div class="ctrl">
+  <label>EARTH DETUNE <span id="edv">0.30</span></label>
+  <input type="range" id="sl_earthdetune" min="0" max="200" value="30"
+         oninput="P.earthDetune=this.value/100;recalc();U('edv',f2(this.value/100))">
+</div>
+<div class="ctrl">
+  <label>AM DEPTH <span id="amv">0.40</span></label>
+  <input type="range" id="sl_am" min="0" max="100" value="40"
+         oninput="P.amDepth=this.value/100;U('amv',f2(this.value/100))">
+</div>
+
+<div id="status"></div>
+
+<script>
+function U(id,t){document.getElementById(id).textContent=t}
+function f2(v){return v.toFixed(2)}
+function setMelStyle(s){
+  melCellStyle=s;
+  U('msty',s);
+  document.querySelectorAll('.mel-style').forEach(function(b){
+    b.classList.toggle('active',b.textContent.trim().toLowerCase().indexOf(s.substring(0,6))===0);
+  });
+  if(typeof melMemory!=='undefined'){
+    melMemory.motif=[]; melMemory.inPhrase=false; melMemory.motifAge=0;
+  }
+}
+function setMelScale(s){
+  melScaleName=s;
+  U('mscl',s);
+  document.querySelectorAll('.mel-scale').forEach(function(b){
+    b.classList.toggle('active',b.textContent.trim()===s);
+  });
+  buildMelodyScale();
+}
+
+// ============================================
+// PARAMETROS
+// ============================================
+var P = {
+  masterVol:0.75, baseHz:136.1,
+  carrierVol:0.30, fifthVol:0.15, padVol:0.12,
+  earthVol:0.80, choirVol:0.0,
+  warmth:0.85, carrierDetune:5.0, padDetune:7.0,
+  choirSpread:8.0, vibratoDepth:0.30,
+  driftScale:1.0, amDepth:0.40, earthDetune:0.30,
+  chordVol:0.0, fmDepth:0.10, chordSpeed:12,
+  melodyVol:0.0, melodySpeed:5, melodyFM:0.15, melSustain:0.5,
+  binauralVol:0.0, binauralBeat:0.0
+};
+
+// Binaural phases
+var binPhaseL=0, binPhaseR=0;
+
+// ============================================
+// RECETAS — cada una con su alma
+// ============================================
+
+// Earth: ratios + detune pairs
+// Formato: [ratio, gain, type(0=sin,1=tri)]
+var RECIPE_EARTH = {
+  // Consonante puro (j-FM2 original)
+  consonante: [
+    [1.0,0.12,1],[1.003,0.10,1],      // unisono + beat
+    [1.25,0.08,0],[1.253,0.07,0],     // 3a mayor
+    [1.5,0.09,1],[1.504,0.08,1],      // 5a justa
+    [1.667,0.06,0],[1.670,0.05,0],    // 6a mayor
+    [2.0,0.05,0],[2.005,0.04,0]       // octava
+  ],
+  // Quintas apiladas (pitagorico — catedrales)
+  quintas: [
+    [1.0,0.12,0],[1.002,0.10,0],
+    [1.5,0.11,0],[1.504,0.09,0],      // 5a
+    [2.25,0.08,0],[2.256,0.07,0],     // 5a de 5a (9:4)
+    [3.0,0.06,0],[3.008,0.05,0],      // 3a octava / 12a
+    [4.5,0.04,0],[4.51,0.03,0]        // 5a×3 (27:4)
+  ],
+  // Septimal (armonico 7 — blues, oscuro, terroso)
+  septimal: [
+    [1.0,0.14,1],[1.003,0.12,1],
+    [1.167,0.09,0],[1.170,0.08,0],    // 7:6 — septima menor sub
+    [1.4,0.10,0],[1.404,0.08,0],      // 7:5 — tritono septimal
+    [1.75,0.11,0],[1.754,0.09,0],     // 7:4 — septima armonica
+    [2.0,0.06,0],[2.005,0.05,0]
+  ],
+  // Gamelan (ratios inh. de campana — metalico, bali)
+  gamelan: [
+    [1.0,0.12,0],[1.004,0.10,0],
+    [2.76,0.10,0],[2.77,0.08,0],      // modo campana
+    [5.404,0.08,0],[5.42,0.06,0],     // modo campana
+    [8.933,0.06,0],[8.96,0.04,0],     // modo campana
+    [1.588,0.07,0],[1.592,0.06,0]     // modo entre 1 y 2
+  ],
+  // OM — nube vocal, formantes del canto
+  om: [
+    [1.0,0.14,1],[1.002,0.12,1],
+    [1.5,0.09,0],[1.503,0.08,0],      // 5a — resonancia nasal
+    [2.0,0.10,0],[2.004,0.09,0],      // octava — apertura
+    [3.0,0.07,0],[3.006,0.06,0],      // 12a — brillo
+    [2.667,0.05,0],[2.672,0.04,0]     // 8:3 — formante "mm"
+  ],
+  // Oceano — solo fundamentales muy graves con drift enorme
+  oceano: [
+    [1.0,0.16,1],[1.001,0.14,1],      // casi unisono — beat muy lento
+    [0.5,0.12,1],[0.501,0.10,1],      // sub-octava
+    [1.5,0.06,0],[1.502,0.05,0],
+    [0.75,0.08,1],[0.751,0.07,1],     // sub-quinta
+    [2.0,0.04,0],[2.002,0.03,0]
+  ],
+  // Aurora — intervalos luminosos, 3as y 6as mayores
+  aurora: [
+    [1.0,0.10,0],[1.003,0.08,0],
+    [1.25,0.10,0],[1.254,0.09,0],     // 3a mayor
+    [1.667,0.10,0],[1.671,0.09,0],    // 6a mayor
+    [2.5,0.08,0],[2.506,0.07,0],      // 3a mayor + octava
+    [3.333,0.06,0],[3.34,0.05,0]      // 6a mayor + octava
+  ],
+  // Cuenco tibetano (ratios reales de tu analisis modal)
+  cuenco: [
+    [1.0,0.14,0],[1.003,0.12,0],
+    [1.659,0.07,0],[1.665,0.06,0],    // sub-fund tibetano
+    [2.0,0.10,0],[2.005,0.08,0],      // octava
+    [4.007,0.07,0],[4.015,0.06,0],    // modo ~4f
+    [5.356,0.05,0],[5.365,0.04,0]     // modo fisico 5.3x
+  ]
+};
+
+// Choir ratios por receta
+var RECIPE_CHOIR = {
+  consonante: [[2.0,0.07],[2.01,0.065],[3.0,0.05],[3.015,0.045],[4.0,0.04],[4.02,0.035],[5.0,0.03],[6.0,0.025]],
+  quintas:    [[3.0,0.06],[3.01,0.055],[4.5,0.05],[4.52,0.04],[6.0,0.035],[6.02,0.03],[9.0,0.02],[9.03,0.015]],
+  septimal:   [[1.75,0.07],[1.76,0.06],[3.5,0.05],[3.52,0.04],[2.333,0.04],[2.34,0.035],[4.667,0.03],[7.0,0.02]],
+  gamelan:    [[2.76,0.06],[2.78,0.05],[5.4,0.04],[5.44,0.035],[1.588,0.04],[1.595,0.035],[8.93,0.02],[4.2,0.025]],
+  om:         [[2.0,0.06],[2.005,0.055],[3.0,0.05],[3.01,0.045],[4.0,0.04],[4.015,0.035],[5.333,0.03],[6.0,0.025]],
+  oceano:     [[1.5,0.05],[1.503,0.045],[2.0,0.04],[2.003,0.035],[0.75,0.04],[0.752,0.035],[3.0,0.025],[3.005,0.02]],
+  aurora:     [[2.5,0.06],[2.51,0.055],[3.333,0.05],[3.345,0.045],[5.0,0.04],[5.015,0.035],[6.667,0.03],[8.333,0.02]],
+  cuenco:     [[4.007,0.06],[4.02,0.05],[5.356,0.04],[5.37,0.035],[10.71,0.03],[10.75,0.025],[8.02,0.025],[1.891,0.03]]
+};
+
+// Carrier ratios por receta (3 voces: fundamental + 2 intervalos)
+// En vez de 3 triangles al unisono con ±5ct, cada receta define sus propios intervalos
+var RECIPE_CARRIER = {
+  consonante: [1.0, 1.0, 1.0],       // unisono clasico (se desafina con detune)
+  quintas:    [1.0, 1.5, 2.0],       // fundamental + 5a + octava
+  septimal:   [1.0, 1.75, 1.0],      // fundamental + 7a armonica + unisono
+  gamelan:    [1.0, 2.76, 1.588],    // ratios de campana
+  om:         [1.0, 1.5, 2.0],       // fundamental + 5a + octava
+  oceano:     [1.0, 0.5, 0.75],      // sub-octava + sub-quinta
+  aurora:     [1.0, 1.25, 1.667],    // 3a mayor + 6a mayor
+  cuenco:     [1.0, 1.659, 2.0]      // ratio real del cuenco + octava
+};
+
+// Progresiones de acordes (afinacion justa)
+var RECIPE_PROG = {
+  none:   [],
+  major:  [[1, 5/4, 3/2], [4/3, 5/3, 2], [1, 5/4, 3/2], [3/2, 15/8, 9/4]],
+  minor:  [[1, 6/5, 3/2], [4/3, 8/5, 2], [1, 6/5, 3/2], [3/2, 9/5, 9/4]],
+  sacred: [[1, 3/2, 2], [4/3, 2, 8/3], [1, 3/2, 2], [3/2, 9/4, 3]],
+  dream:  [[1, 5/4, 3/2], [1, 6/5, 8/5], [4/3, 5/3, 2], [1, 5/4, 3/2]]
+};
+
+// Presets completos
+var PRESETS = {
+  drone:    { hz:136.1, carrier:0.30,fifth:0.15,pad:0.12,earth:0.80,choir:0.0,  warmth:0.85,cdet:5,  edet:0.30,cspread:8, vib:0.30,drift:1.0, am:0.40, chordVol:0,fmDepth:0.10,chordSpeed:14, melodyVol:0,melodySpeed:5,melodyFM:0.15, recipe:'consonante',prog:'major',melStyle:'contemplativo',melScale:'Pentatonica',
+              info:'Drone base — sube MELODY VOL para frasecillas pentatonicas' },
+  voces:    { hz:220.0, carrier:0.08,fifth:0.06,pad:0.10,earth:0.35,choir:0.70, warmth:0.72,cdet:3,  edet:0.25,cspread:12,vib:0.55,drift:0.8, am:0.50, chordVol:0,fmDepth:0.08,chordSpeed:14, melodyVol:0,melodySpeed:6,melodyFM:0.08, recipe:'consonante',prog:'dream',melStyle:'ondulante',melScale:'Luminosa',
+              info:'Coro de 8 voces — melodia ondulante sobre escala luminosa' },
+  om:       { hz:136.1, carrier:0.20,fifth:0.08,pad:0.15,earth:0.60,choir:0.45, warmth:0.80,cdet:4,  edet:0.15,cspread:6, vib:0.35,drift:0.5, am:0.35, chordVol:0,fmDepth:0.06,chordSpeed:16, melodyVol:0,melodySpeed:7,melodyFM:0.06, recipe:'om',prog:'sacred',melStyle:'campana',melScale:'Quintas',
+              info:'136.1Hz — OM. Golpes de campana sobre quintas sagradas' },
+  catedral: { hz:65.41, carrier:0.25,fifth:0.25,pad:0.08,earth:0.75,choir:0.30, warmth:0.78,cdet:3,  edet:0.20,cspread:4, vib:0.15,drift:0.3, am:0.25, chordVol:0,fmDepth:0.15,chordSpeed:20, melodyVol:0,melodySpeed:8,melodyFM:0.12, recipe:'quintas',prog:'sacred',melStyle:'narrativo',melScale:'Quintas',
+              info:'Do grave — quintas pitagoricas. Frases narrativas solemnes' },
+  gamelan:  { hz:292.0, carrier:0.10,fifth:0.0, pad:0.05,earth:0.85,choir:0.40, warmth:0.55,cdet:8,  edet:0.50,cspread:15,vib:0.20,drift:1.5, am:0.60, chordVol:0,fmDepth:0.25,chordSpeed:10, melodyVol:0,melodySpeed:4,melodyFM:0.30, recipe:'gamelan',prog:'major',melStyle:'campana',melScale:'Luminosa',
+              info:'Campanas de bronce. Golpes sobre escala luminosa' },
+  septimal: { hz:110.0, carrier:0.35,fifth:0.0, pad:0.10,earth:0.75,choir:0.20, warmth:0.88,cdet:4,  edet:0.35,cspread:10,vib:0.40,drift:1.2, am:0.55, chordVol:0,fmDepth:0.12,chordSpeed:16, melodyVol:0,melodySpeed:6,melodyFM:0.15, recipe:'septimal',prog:'minor',melStyle:'narrativo',melScale:'Profunda',
+              info:'Armonico 7 — blues note. Frases narrativas oscuras' },
+  oceano:   { hz:55.0,  carrier:0.35,fifth:0.05,pad:0.20,earth:0.90,choir:0.10, warmth:0.93,cdet:2,  edet:0.08,cspread:3, vib:0.10,drift:0.15,am:0.20, chordVol:0,fmDepth:0.06,chordSpeed:30, melodyVol:0,melodySpeed:10,melodyFM:0.06, recipe:'oceano',prog:'major',melStyle:'espacial',melScale:'Profunda',
+              info:'Sub-graves — mareas. Notas espaciales profundas' },
+  cristal:  { hz:432.0, carrier:0.15,fifth:0.20,pad:0.08,earth:0.50,choir:0.25, warmth:0.60,cdet:7,  edet:0.30,cspread:5, vib:0.15,drift:0.6, am:0.30, chordVol:0,fmDepth:0.10,chordSpeed:12, melodyVol:0,melodySpeed:5,melodyFM:0.10, recipe:'consonante',prog:'dream',melStyle:'contemplativo',melScale:'Pura',
+              info:'432Hz — afinacion natural. Melodia pura y transparente' },
+  abismo:   { hz:36.71, carrier:0.40,fifth:0.05,pad:0.15,earth:0.95,choir:0.15, warmth:0.95,cdet:2,  edet:0.10,cspread:4, vib:0.40,drift:0.4, am:0.65, chordVol:0,fmDepth:0.20,chordSpeed:24, melodyVol:0,melodySpeed:12,melodyFM:0.20, recipe:'septimal',prog:'minor',melStyle:'espacial',melScale:'Profunda',
+              info:'D1 sub-grave — notas espaciales en el abismo' },
+  aurora:   { hz:330.0, carrier:0.12,fifth:0.18,pad:0.10,earth:0.65,choir:0.50, warmth:0.65,cdet:6,  edet:0.35,cspread:9, vib:0.25,drift:0.9, am:0.35, chordVol:0,fmDepth:0.10,chordSpeed:12, melodyVol:0,melodySpeed:4,melodyFM:0.10, recipe:'aurora',prog:'major',melStyle:'ondulante',melScale:'Luminosa',
+              info:'3as y 6as mayores — melodia ondulante luminosa' },
+  cuenco:   { hz:54.0,  carrier:0.15,fifth:0.0, pad:0.08,earth:0.80,choir:0.35, warmth:0.82,cdet:3,  edet:0.20,cspread:5, vib:0.45,drift:0.7, am:0.50, chordVol:0,fmDepth:0.12,chordSpeed:18, melodyVol:0,melodySpeed:7,melodyFM:0.12, recipe:'cuenco',prog:'dream',melStyle:'campana',melScale:'Pura',
+              info:'Cuenco tibetano — golpes sobre escala pura' },
+  acordes:  { hz:220.0, carrier:0.05,fifth:0.0, pad:0.08,earth:0.25,choir:0.10, warmth:0.70,cdet:3,  edet:0.20,cspread:6, vib:0.25,drift:0.5, am:0.30, chordVol:0.65,fmDepth:0.12,chordSpeed:12, melodyVol:0.30,melodySpeed:5,melodyFM:0.12, recipe:'consonante',prog:'major',melStyle:'contemplativo',melScale:'Pentatonica',
+              info:'Acordes FM + frasecillas pentatonicas contemplativas' },
+  mantra:   { hz:136.1, carrier:0.10,fifth:0.05,pad:0.10,earth:0.45,choir:0.25, warmth:0.80,cdet:4,  edet:0.15,cspread:6, vib:0.35,drift:0.4, am:0.30, chordVol:0.50,fmDepth:0.08,chordSpeed:16, melodyVol:0.25,melodySpeed:7,melodyFM:0.06, recipe:'om',prog:'sacred',melStyle:'campana',melScale:'Quintas',
+              info:'OM sagrado — campanas sobre quintas abiertas' },
+  procesion:{ hz:65.41, carrier:0.20,fifth:0.10,pad:0.05,earth:0.55,choir:0.15, warmth:0.88,cdet:3,  edet:0.20,cspread:4, vib:0.15,drift:0.3, am:0.25, chordVol:0.45,fmDepth:0.18,chordSpeed:20, melodyVol:0.20,melodySpeed:8,melodyFM:0.18, recipe:'quintas',prog:'minor',melStyle:'narrativo',melScale:'Profunda',
+              info:'Procesion medieval — frases narrativas profundas sobre quintas' }
+};
+
+// ============================================
+// ENGINE
+// ============================================
+var ctx=null,scriptNode=null,running=false;
+var sampleRate=44100;
+var TABLE_SIZE=2048;
+var sinTbl=new Float32Array(TABLE_SIZE);
+var triTbl=new Float32Array(TABLE_SIZE);
+
+// Active recipe arrays
+var earthR=[],earthG=[],earthT=[];
+var choirR=[],choirG=[];
+var DRIFT_RATES=[0,0.008,0,0.006,0,0.007,0,0.005,0,0.004];
+var DRIFT_AMTS= [0,3.0,  0,2.5,  0,3.0,  0,2.0,  0,2.0];
+
+// Phases
+var cPhase=[0,0,0], fPhase=0, pPhase=[0,0];
+var ePhase=new Float32Array(10), eDriftPhase=new Float32Array(10);
+var chPhase=new Float32Array(8), chVibPhase=new Float32Array(8);
+var chAMPhase=new Float32Array(8);
+var lpState=0;
+var carrierRatios=[1,1,1]; // active carrier ratios from recipe
+
+// Chord FM voices (3 notas por acorde)
+var chordCarrPh=[0,0,0], chordModPh=[0,0,0], chordAmPh=[0,0,0];
+var chordCurrentFreq=[220,275,330]; // glide targets
+var chordTargetFreq=[220,275,330];
+var chordSampleCount=0;
+var chordIdx=0;
+var currentProg=[];
+var chordGlideAlpha=0;
+var CHORD_GAINS=[0.35, 0.28, 0.22]; // root > third > fifth
+
+// Melody voice — synthesis
+var melodyCarrPh=0, melodyModPh=0, melodyVibPh=0;
+var melodyFreq=0, melodyTargetFreq=0;
+var melodySampleCount=0;
+var melodyScale=[];
+var melodyGlideAlpha=0;
+var melodyEnvLevel=0;
+
+// Melody composer — celulas melodicas (inspirado en j-FM2)
+var CELL_PRESETS = {
+  contemplativo: [
+    [0, 1, 2, 1],       // paso a 3ra, vuelve
+    [0, 2, 1, 0],       // salto a 3ra, descenso
+    [2, 1, 0],           // descenso desde 3ra
+    [0, 1, 0],           // ornamento minimo
+    [0, 3, 2],           // salto a 5ta, paso abajo
+    [3, 2, 1, 0],        // descenso desde 5ta
+    [0, 1, 2, 3],        // ascenso a 5ta
+    [0, 2],              // salto dulce
+    [3, 0],              // 5ta a raiz
+  ],
+  campana: [
+    [0],                 // golpe unico
+    [0, 0],              // nota repetida
+    [0, 2],              // 3ra
+    [0, 3],              // 5ta
+    [2, 0],              // 3ra descendente
+    [3, 0],              // 5ta a raiz
+    [0, 1],              // paso minimo
+  ],
+  narrativo: [
+    [0, 1, 2, 3, 4],    // ascenso completo
+    [4, 3, 2, 1, 0],    // descenso completo
+    [0, 2, 4, 3, 1],    // arco
+    [0, 1, 3, 4, 3, 1], // ola larga
+    [0, 1, 2, 1, 0],    // palindromo
+    [4, 2, 0],           // descenso ancho
+  ],
+  ondulante: [
+    [0, 1, 0, 1],       // oscilacion estrecha
+    [0, 2, 0, 2],       // oscilacion ancha
+    [1, 0, 1, 0, 1],    // pendulo
+    [0, 1, 2, 1, 0],    // ola simetrica
+    [0, 2, 1, 2, 0],    // ola irregular
+  ],
+  espacial: [
+    [0, 4],              // salto grande
+    [4, 0],              // caida
+    [0, 3, 0],           // 5ta y vuelta
+    [0, 4, 2],           // arco amplio
+    [5, 3, 0],           // cascada
+    [0, 2, 5],           // expansion
+  ]
+};
+
+var melMemory = {
+  motif: [],            // motivo actual (array de ratios hz)
+  cell: null,           // celula original (array de grados)
+  motifAge: 0,          // veces que se ha tocado
+  inPhrase: false,      // en medio de frase?
+  phraseNotes: [],      // notas pendientes
+  phraseIdx: 0,         // posicion en frase
+  silenceLeft: 0,       // ticks de silencio pendientes
+  lastDeg: 2            // ultimo grado en la escala
+};
+var melCellStyle = 'contemplativo';
+
+// Escalas melodicas reales (afinacion justa, 5 notas por octava)
+var MEL_SCALES = {
+  'Pentatonica': [1, 9/8, 5/4, 3/2, 5/3],     // mayor pentatonica
+  'Pura':        [1, 5/4, 4/3, 3/2, 2],         // triada + 4ta
+  'Luminosa':    [1, 9/8, 3/2, 5/3, 2],         // abierta, luminosa
+  'Profunda':    [1, 4/3, 3/2, 5/3, 2],         // oscura, menor
+  'Quintas':     [1, 3/2, 2, 3, 4]              // quintas apiladas
+};
+var melScaleName = 'Pentatonica';
+
+// Precomputed
+var cFreqs=[0,0,0], pFreqs=[0,0], fFreq=0;
+var eFreqs=new Float32Array(10);
+var chFreqs=new Float32Array(8), chVibRates=new Float32Array(8);
+var lpAlpha=0;
+
+var currentRecipe = 'consonante';
+
+function loadRecipe(name) {
+  var r = RECIPE_EARTH[name] || RECIPE_EARTH.consonante;
+  earthR=[]; earthG=[]; earthT=[];
+  for (var i=0;i<r.length;i++) { earthR.push(r[i][0]); earthG.push(r[i][1]); earthT.push(r[i][2]); }
+
+  var c = RECIPE_CHOIR[name] || RECIPE_CHOIR.consonante;
+  choirR=[]; choirG=[];
+  for (var i=0;i<c.length;i++) { choirR.push(c[i][0]); choirG.push(c[i][1]); }
+
+  DRIFT_RATES=[]; DRIFT_AMTS=[];
+  for (var i=0;i<earthR.length;i++) {
+    DRIFT_RATES.push(i%2===1 ? 0.005+i*0.001 : 0);
+    DRIFT_AMTS.push(i%2===1 ? 2.0+i*0.3 : 0);
+  }
+  // Carrier ratios
+  var cr = RECIPE_CARRIER[name] || RECIPE_CARRIER.consonante;
+  carrierRatios = [cr[0], cr[1], cr[2]];
+
+  currentRecipe = name;
+  buildMelodyScale();
+}
+
+function loadProg(name) {
+  currentProg = RECIPE_PROG[name] || [];
+  chordIdx = 0;
+  chordSampleCount = 0;
+  if (currentProg.length > 0) {
+    var chord = currentProg[0];
+    for (var i=0; i<3 && i<chord.length; i++) {
+      chordTargetFreq[i] = P.baseHz * chord[i];
+      chordCurrentFreq[i] = chordTargetFreq[i];
+    }
+  }
+  // Glide: exponential smoothing, ~2 seconds
+  chordGlideAlpha = 1.0 - Math.exp(-4.0 / (2.0 * sampleRate));
+}
+
+function buildMelodyScale() {
+  melodyScale = [];
+  var base = MEL_SCALES[melScaleName] || MEL_SCALES['Pentatonica'];
+  // 2 octavas de 5 notas = 10 grados distintos
+  for (var oct=1; oct<=2; oct*=2) {
+    for (var d=0; d<base.length; d++) {
+      melodyScale.push(base[d] * oct);
+    }
+  }
+  // Init
+  melMemory.lastDeg = Math.floor(melodyScale.length/3);
+  melodyTargetFreq = P.baseHz * melodyScale[melMemory.lastDeg];
+  melodyFreq = melodyTargetFreq;
+  melodyGlideAlpha = 1.0 - Math.exp(-4.0 / (0.03 * sampleRate));
+  melMemory.motif=[]; melMemory.cell=null; melMemory.motifAge=0;
+  melMemory.inPhrase=false; melMemory.phraseNotes=[];
+  melMemory.phraseIdx=0; melMemory.silenceLeft=0;
+}
+
+function createMelMotif() {
+  var cells = CELL_PRESETS[melCellStyle] || CELL_PRESETS.contemplativo;
+  var cell = cells[Math.floor(Math.random()*cells.length)];
+  melMemory.cell = cell;
+  var cellMax=0, cellMin=0;
+  for (var i=0;i<cell.length;i++) {
+    if(cell[i]>cellMax)cellMax=cell[i];
+    if(cell[i]<cellMin)cellMin=cell[i];
+  }
+  var maxS=Math.min(melodyScale.length-1-cellMax, Math.floor(melodyScale.length*0.65));
+  var minS=Math.max(-cellMin, Math.floor(melodyScale.length*0.2));
+  if(maxS<minS)maxS=minS;
+  var startDeg=minS+Math.floor(Math.random()*Math.max(1,maxS-minS+1));
+  var motif=[];
+  for(var i=0;i<cell.length;i++){
+    var deg=startDeg+cell[i];
+    deg=Math.max(0,Math.min(deg,melodyScale.length-1));
+    motif.push(melodyScale[deg]);
+  }
+  melMemory.lastDeg=startDeg+cell[cell.length-1];
+  melMemory.lastDeg=Math.max(0,Math.min(melMemory.lastDeg,melodyScale.length-1));
+  return motif;
+}
+
+function varyMelMotif(motif) {
+  var r=Math.random();
+  if(r<0.35 && melMemory.cell) {
+    var shift=Math.random()<0.5?1:-1;
+    var ns=melMemory.lastDeg+shift;
+    ns=Math.max(0,Math.min(ns,melodyScale.length-4));
+    var v=[];
+    for(var i=0;i<melMemory.cell.length;i++){
+      var deg=ns+melMemory.cell[i];
+      deg=Math.max(0,Math.min(deg,melodyScale.length-1));
+      v.push(melodyScale[deg]);
+    }
+    melMemory.lastDeg=ns+melMemory.cell[melMemory.cell.length-1];
+    melMemory.lastDeg=Math.max(0,Math.min(melMemory.lastDeg,melodyScale.length-1));
+    return v;
+  } else if(r<0.55) {
+    return motif.slice().reverse();
+  } else {
+    return motif.slice();
+  }
+}
+
+function nextMelodyNote() {
+  if(melodyScale.length===0) return false;
+  // Silencio entre frases
+  if(melMemory.silenceLeft>0){ melMemory.silenceLeft--; return false; }
+  // Decidir que hacer si no hay frase activa
+  if(!melMemory.inPhrase){
+    var d=Math.random(), has=melMemory.motif.length>0;
+    if(d<0.25||!has){
+      melMemory.motif=createMelMotif();
+      melMemory.motifAge=0;
+      melMemory.phraseNotes=melMemory.motif.slice();
+      melMemory.phraseIdx=0;
+      melMemory.inPhrase=true;
+    } else if(d<0.75){
+      melMemory.motifAge++;
+      melMemory.phraseNotes=melMemory.motifAge>3?
+        varyMelMotif(melMemory.motif):melMemory.motif.slice();
+      melMemory.phraseIdx=0;
+      melMemory.inPhrase=true;
+    } else {
+      melMemory.silenceLeft=2+Math.floor(Math.random()*3);
+      return false;
+    }
+  }
+  // Tocar nota de la frase
+  if(melMemory.inPhrase && melMemory.phraseIdx<melMemory.phraseNotes.length){
+    melodyTargetFreq=P.baseHz*melMemory.phraseNotes[melMemory.phraseIdx];
+    melMemory.phraseIdx++;
+    if(melMemory.phraseIdx>=melMemory.phraseNotes.length){
+      melMemory.inPhrase=false;
+      if(Math.random()<0.50 && melMemory.motif.length>0){
+        melMemory.phraseNotes=varyMelMotif(melMemory.motif);
+        melMemory.phraseIdx=0;
+        melMemory.inPhrase=true;
+        melMemory.silenceLeft=1; // pausa antes de respuesta
+      } else {
+        melMemory.silenceLeft=2+Math.floor(Math.random()*3);
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+function recalc() {
+  var hz=P.baseHz, chz=hz*0.5;
+  var dr=Math.pow(2,P.carrierDetune/1200);
+  // Carrier: recipe ratios con detune
+  cFreqs[0]=chz*carrierRatios[0];
+  cFreqs[1]=chz*carrierRatios[1]*dr;
+  cFreqs[2]=chz*carrierRatios[2]/dr;
+  fFreq=chz*1.5;
+  var pd=Math.pow(2,P.padDetune/1200);
+  pFreqs[0]=hz*pd; pFreqs[1]=hz/pd;
+
+  // Earth: apply earthDetune as percentage variation on the pair offset
+  for (var i=0;i<earthR.length;i++) {
+    var baseRatio = earthR[i];
+    // Even indices are base, odd are detuned pair
+    if (i%2===1 && P.earthDetune>0) {
+      var baseR = earthR[i-1];
+      var offset = (baseRatio - baseR);
+      eFreqs[i] = hz * (baseR + offset * (P.earthDetune / 0.3));
+    } else {
+      eFreqs[i] = hz * baseRatio;
+    }
+  }
+
+  // Choir
+  for (var i=0;i<choirR.length;i++) {
+    var sc = (i%2===0?1:-1)*P.choirSpread*((Math.floor(i/2)+1)/4);
+    chFreqs[i] = hz * choirR[i] * Math.pow(2,sc/1200);
+    chVibRates[i] = 4.5 + i*0.3;
+  }
+
+  var wc = 250*Math.pow(20,1-P.warmth);
+  var rc = 1/(2*Math.PI*wc);
+  var dt = 1/sampleRate;
+  lpAlpha = dt/(rc+dt);
+}
+
+function setHz(v) { P.baseHz=parseFloat(v); recalc(); }
+function setFq(v) { P.baseHz=v; document.getElementById('sl_hz').value=v; U('hv',v.toFixed(1)+' Hz'); recalc(); }
+function setBin(v) {
+  P.binauralBeat=v;
+  document.querySelectorAll('.bin-btn').forEach(function(b){
+    b.classList.toggle('active', parseFloat(b.textContent.split(' ').pop())==v || (v===0 && b.textContent==='OFF'));
+  });
+}
+
+function buildTables() {
+  for (var i=0;i<TABLE_SIZE;i++) {
+    var p=i/TABLE_SIZE;
+    sinTbl[i]=Math.sin(p*2*Math.PI);
+    if(p<0.25) triTbl[i]=p*4;
+    else if(p<0.75) triTbl[i]=2-p*4;
+    else triTbl[i]=p*4-4;
+  }
+}
+
+function lkS(ph) {
+  var idx=ph*TABLE_SIZE, i0=idx|0, fr=idx-i0;
+  i0&=(TABLE_SIZE-1); var i1=(i0+1)&(TABLE_SIZE-1);
+  return sinTbl[i0]+fr*(sinTbl[i1]-sinTbl[i0]);
+}
+function lkT(ph) {
+  var idx=ph*TABLE_SIZE, i0=idx|0, fr=idx-i0;
+  i0&=(TABLE_SIZE-1); var i1=(i0+1)&(TABLE_SIZE-1);
+  return triTbl[i0]+fr*(triTbl[i1]-triTbl[i0]);
+}
+function adv(ph,f) { ph+=f/sampleRate; if(ph>=1)ph-=1; return ph; }
+
+function gen() {
+  var out=0;
+
+  // Carrier
+  for(var i=0;i<3;i++) { out+=lkT(cPhase[i])*P.carrierVol/3; cPhase[i]=adv(cPhase[i],cFreqs[i]); }
+
+  // Fifth
+  out+=lkS(fPhase)*P.fifthVol; fPhase=adv(fPhase,fFreq);
+
+  // Pads
+  for(var i=0;i<2;i++) { out+=lkS(pPhase[i])*P.padVol/2; pPhase[i]=adv(pPhase[i],pFreqs[i]); }
+
+  // Earth
+  var dScale = P.driftScale;
+  var eMix=0;
+  for(var i=0;i<earthR.length&&i<10;i++) {
+    var freq=eFreqs[i];
+    if(DRIFT_RATES[i]>0) {
+      freq+=lkS(eDriftPhase[i])*DRIFT_AMTS[i]*dScale;
+      eDriftPhase[i]=adv(eDriftPhase[i],DRIFT_RATES[i]*dScale);
+    }
+    // AM (breathing)
+    var am = 1.0;
+    if(P.amDepth>0 && i%2===0) {
+      var amRate = 0.08 + i*0.015;
+      am = 1.0 - P.amDepth*0.5 + P.amDepth*0.5*lkS(adv(eDriftPhase[i]*0.1, amRate));
+    }
+    if(earthT[i]) eMix+=lkT(ePhase[i])*earthG[i]*am;
+    else          eMix+=lkS(ePhase[i])*earthG[i]*am;
+    ePhase[i]=adv(ePhase[i],freq);
+  }
+  out+=eMix*P.earthVol;
+
+  // Choir
+  if(P.choirVol>0.001) {
+    var cMix=0;
+    for(var i=0;i<choirR.length&&i<8;i++) {
+      var vib=lkS(chVibPhase[i])*P.vibratoDepth*3.0;
+      var freq=chFreqs[i]+vib;
+      chVibPhase[i]=adv(chVibPhase[i],chVibRates[i]);
+      var am=0.6+0.4*lkS(chAMPhase[i]);
+      chAMPhase[i]=adv(chAMPhase[i], 0.12+i*0.03);
+      cMix+=lkS(chPhase[i])*choirG[i]*am;
+      chPhase[i]=adv(chPhase[i],freq);
+    }
+    out+=cMix*P.choirVol;
+  }
+
+  // Chord FM voices
+  if(P.chordVol>0.001 && currentProg.length>0) {
+    // Advance chord timer
+    chordSampleCount++;
+    var samplesPerChord = P.chordSpeed * sampleRate;
+    if(chordSampleCount >= samplesPerChord) {
+      chordSampleCount = 0;
+      chordIdx = (chordIdx + 1) % currentProg.length;
+      var chord = currentProg[chordIdx];
+      for(var i=0; i<3 && i<chord.length; i++) {
+        chordTargetFreq[i] = P.baseHz * chord[i];
+      }
+    }
+
+    // Envelope: fade in/out 15% of chord duration
+    var progress = chordSampleCount / samplesPerChord;
+    var env = 1.0;
+    if(progress < 0.15) env = progress / 0.15;
+    else if(progress > 0.85) env = (1.0 - progress) / 0.15;
+
+    var cMix = 0;
+    for(var i=0; i<3; i++) {
+      // Glide towards target frequency
+      chordCurrentFreq[i] += (chordTargetFreq[i] - chordCurrentFreq[i]) * chordGlideAlpha;
+
+      // FM: modulator at 2:1 ratio
+      var modVal = lkS(chordModPh[i]) * P.fmDepth;
+      chordModPh[i] = adv(chordModPh[i], chordCurrentFreq[i] * 2);
+
+      // Carrier + FM modulation
+      var ph = chordCarrPh[i] + modVal;
+      ph = ph - Math.floor(ph);
+      var am = 0.7 + 0.3 * lkS(chordAmPh[i]);
+      chordAmPh[i] = adv(chordAmPh[i], 0.06 + i*0.02);
+
+      cMix += lkS(ph) * CHORD_GAINS[i] * am * env;
+      chordCarrPh[i] = adv(chordCarrPh[i], chordCurrentFreq[i]);
+    }
+    out += cMix * P.chordVol;
+  }
+
+  // Melody — frasecillas con tono claro
+  if(P.melodyVol>0.001 && melodyScale.length>0) {
+    melodySampleCount++;
+    var samplesPerNote = P.melodySpeed * sampleRate;
+    if(melodySampleCount >= samplesPerNote) {
+      melodySampleCount = 0;
+      if(nextMelodyNote()) {
+        melodyEnvLevel = 1.0; // strike!
+      }
+    }
+
+    // Decay: melSustain 0=campana rapida, 1=nota infinita
+    var dk = -4.6 + P.melSustain * 4.1; // -4.6 (bell) to -0.5 (singing)
+    var decayRate = Math.exp(dk / (P.melodySpeed * sampleRate * 0.8));
+    melodyEnvLevel *= decayRate;
+    var floor = P.melSustain * 0.25;
+    if(melodyEnvLevel < floor) melodyEnvLevel = floor;
+
+    // Glide rapido (~30ms)
+    melodyFreq += (melodyTargetFreq - melodyFreq) * melodyGlideAlpha;
+
+    // 1 octava arriba para brillar sin irse al agudo extremo
+    var mHz = melodyFreq * 2;
+
+    // FM armonico (2:1 = octava) — tono claro con brillo, no inarmonico
+    var mModVal = lkS(melodyModPh) * P.melodyFM;
+    melodyModPh = adv(melodyModPh, mHz * 2);
+
+    // Vibrato sutil (5.2 Hz)
+    var mVib = lkS(melodyVibPh) * 0.8;
+    melodyVibPh = adv(melodyVibPh, 5.2);
+
+    // Carrier + FM + vibrato
+    var mPh = melodyCarrPh + mModVal;
+    mPh = mPh - Math.floor(mPh);
+
+    out += lkS(mPh) * melodyEnvLevel * P.melodyVol * 0.7;
+    melodyCarrPh = adv(melodyCarrPh, mHz + mVib);
+  }
+
+  out*=P.masterVol;
+  lpState+=lpAlpha*(out-lpState);
+  return lpState;
+}
+function softClip(x) {
+  if(x>3)return 1; if(x<-3)return -1;
+  var x2=x*x; return x*(27+x2)/(27+9*x2);
+}
+
+// ============================================
+// PRESETS
+// ============================================
+var currentPresetName = 'drone';
+var activeUserSlot = -1;
+
+function packState() {
+  var s = JSON.parse(JSON.stringify(P));
+  s._recipe = currentRecipe;
+  s._melStyle = melCellStyle;
+  s._melScale = melScaleName;
+  return s;
+}
+
+function updateAllSliders() {
+  var m = {
+    sl_vol:[P.masterVol*100,'vv',Math.round(P.masterVol*100)+'%'],
+    sl_hz:[P.baseHz,'hv',P.baseHz.toFixed(1)+' Hz'],
+    sl_carrier:[P.carrierVol*100,'cv',f2(P.carrierVol)],
+    sl_fifth:[P.fifthVol*100,'fv',f2(P.fifthVol)],
+    sl_pad:[P.padVol*100,'pv',f2(P.padVol)],
+    sl_earth:[P.earthVol*100,'ev',f2(P.earthVol)],
+    sl_choir:[P.choirVol*100,'chv',f2(P.choirVol)],
+    sl_chordvol:[P.chordVol*100,'acv',f2(P.chordVol)],
+    sl_fmdepth:[P.fmDepth*100,'fmv',f2(P.fmDepth)],
+    sl_chordspeed:[P.chordSpeed,'spv',P.chordSpeed.toFixed(0)],
+    sl_melodyvol:[P.melodyVol*100,'mlv',f2(P.melodyVol)],
+    sl_melodyspeed:[P.melodySpeed,'msv',P.melodySpeed.toFixed(1)],
+    sl_melodyfm:[P.melodyFM*100,'mfv',f2(P.melodyFM)],
+    sl_sustain:[P.melSustain*100,'suv',Math.round(P.melSustain*100)+'%'],
+    sl_binvol:[P.binauralVol*100,'bvv',f2(P.binauralVol)],
+    sl_warmth:[P.warmth*100,'wv',f2(P.warmth)],
+    sl_earthdetune:[P.earthDetune*100,'edv',f2(P.earthDetune)],
+    sl_am:[P.amDepth*100,'amv',f2(P.amDepth)]
+  };
+  for(var id in m) {
+    var el=document.getElementById(id);
+    if(el)el.value=m[id][0];
+    U(m[id][1],m[id][2]);
+  }
+  setBin(P.binauralBeat);
+}
+
+function unpackState(s) {
+  for (var k in s) { if(k[0]!=='_') P[k] = s[k]; }
+  setMelStyle(s._melStyle || 'contemplativo');
+  setMelScale(s._melScale || 'Pentatonica');
+  loadRecipe(s._recipe || 'consonante');
+  loadProg(PRESETS[currentPresetName] ? PRESETS[currentPresetName].prog||'none' : 'none');
+  recalc();
+  updateAllSliders();
+}
+
+function slotKey(i){return 'jesidi_'+currentPresetName+'_us'+i;}
+
+function doSave() {
+  if (activeUserSlot >= 0) {
+    localStorage.setItem(slotKey(activeUserSlot), JSON.stringify(packState()));
+    document.getElementById('recipe-info').textContent = 'Slot '+(activeUserSlot+1)+' guardado';
+    highlightUserSlots();
+  } else {
+    localStorage.setItem('jesidi_'+currentPresetName, JSON.stringify(packState()));
+    document.getElementById('recipe-info').textContent = 'Preset guardado';
+  }
+}
+
+function doReset() {
+  if (activeUserSlot >= 0) {
+    localStorage.removeItem(slotKey(activeUserSlot));
+    document.getElementById('recipe-info').textContent = 'Slot '+(activeUserSlot+1)+' borrado';
+    highlightUserSlots();
+  } else {
+    localStorage.removeItem('jesidi_'+currentPresetName);
+    loadPreset(currentPresetName);
+    document.getElementById('recipe-info').textContent = 'Preset restaurado';
+  }
+}
+
+function doResetAll() {
+  // Borrar TODO lo de jesidi en localStorage
+  var keys=[];
+  for(var i=0;i<localStorage.length;i++) keys.push(localStorage.key(i));
+  for(var i=0;i<keys.length;i++){
+    if(keys[i].indexOf('jesidi_')===0 && keys[i]!=='jesidi_dur') localStorage.removeItem(keys[i]);
+  }
+  activeUserSlot = -1;
+  highlightUserSlots();
+  stopSlotTimer();
+  loadPreset(currentPresetName);
+  document.getElementById('recipe-info').textContent = 'Director borrado';
+}
+
+// --- Transiciones suaves entre slots ---
+var transTimer=null, transFrom={}, transTo={}, transProgress=0;
+var TRANS_KEYS=['baseHz','carrierVol','fifthVol','padVol','earthVol','choirVol',
+  'warmth','earthDetune','amDepth','chordVol','fmDepth','chordSpeed',
+  'melodyVol','melodySpeed','melodyFM','melSustain',
+  'binauralVol','binauralBeat','masterVol'];
+
+function startTransition(target) {
+  transFrom={}; transTo=target; transProgress=0;
+  for(var i=0;i<TRANS_KEYS.length;i++){
+    var k=TRANS_KEYS[i];
+    transFrom[k]=P[k];
+  }
+  // Params discretos: cambiar al inicio
+  if(target._recipe) loadRecipe(target._recipe);
+  if(target._melStyle) setMelStyle(target._melStyle);
+  if(target._melScale) setMelScale(target._melScale);
+
+  if(transTimer) clearInterval(transTimer);
+  var steps=60, step=0; // 60 pasos x 250ms = 15 segundos
+  transTimer=setInterval(function(){
+    step++;
+    var t=step/steps;
+    t=t*t*(3-2*t); // smoothstep easing
+    for(var i=0;i<TRANS_KEYS.length;i++){
+      var k=TRANS_KEYS[i];
+      if(transFrom[k]!==undefined && transTo[k]!==undefined){
+        P[k]=transFrom[k]+(transTo[k]-transFrom[k])*t;
+      }
+    }
+    recalc();
+    updateAllSliders();
+    if(step>=steps){
+      clearInterval(transTimer); transTimer=null;
+      setBin(P.binauralBeat);
+    }
+  },250);
+}
+
+function loadUserSlot(slot) {
+  if(slotDuration===0) return;
+  activeUserSlot = slot;
+  highlightUserSlots();
+  startSlotTimer();
+  document.querySelectorAll('.presets:first-of-type .preset-btn').forEach(function(b){b.classList.remove('active');});
+  var data = localStorage.getItem(slotKey(slot));
+  if (data) {
+    try {
+      var s=JSON.parse(data);
+      startTransition(s);
+      document.getElementById('recipe-info').textContent = 'Slot '+(slot+1);
+    } catch(e) {}
+  } else {
+    document.getElementById('recipe-info').textContent = 'Slot '+(slot+1)+' — ajusta y pulsa GUARDAR';
+  }
+}
+
+var slotTimer=null, slotElapsed=0, slotDuration=parseInt(localStorage.getItem('jesidi_dur'))||180;
+
+function highlightUserSlots() {
+  document.querySelectorAll('.user-slot').forEach(function(b, i) {
+    var hasSave = !!localStorage.getItem(slotKey(i));
+    b.classList.toggle('active', i === activeUserSlot);
+    b.classList.toggle('saved', hasSave);
+    b.classList.toggle('empty', !hasSave);
+  });
+}
+
+function setSlotDur(d) {
+  slotDuration=d;
+  localStorage.setItem('jesidi_dur',d);
+  document.querySelectorAll('.dur-btn').forEach(function(b){
+    var t=b.textContent;
+    var v=t==='OFF'?0:t.indexOf('"')>0?parseInt(t):parseInt(t)*60;
+    b.classList.toggle('active',v===d);
+  });
+  if(d===0){
+    activeUserSlot=-1;
+    highlightUserSlots();
+    stopSlotTimer();
+  } else {
+    if(activeUserSlot<0) loadUserSlot(0);
+    else startSlotTimer();
+  }
+}
+
+function startSlotTimer() {
+  stopSlotTimer();
+  slotElapsed=0;
+  updateSlotFill();
+  slotTimer=setInterval(function(){
+    slotElapsed++;
+    updateSlotFill();
+    // Auto-avance al siguiente slot guardado
+    if(slotDuration>0 && slotElapsed>=slotDuration) advanceSlot();
+  },1000);
+}
+
+function stopSlotTimer() {
+  if(slotTimer){clearInterval(slotTimer);slotTimer=null;}
+  document.querySelectorAll('.user-slot .fill').forEach(function(f){f.style.width='0%';});
+  document.querySelectorAll('.slot-time').forEach(function(t){t.textContent='';});
+}
+
+function advanceSlot() {
+  var next=(activeUserSlot+1)%8;
+  loadUserSlot(next);
+}
+
+function updateSlotFill() {
+  var dur=slotDuration>0?slotDuration:300;
+  document.querySelectorAll('.user-slot').forEach(function(b,i){
+    var fill=b.querySelector('.fill');
+    var time=b.querySelector('.slot-time');
+    if(i===activeUserSlot){
+      fill.style.width=Math.min(100,slotElapsed/dur*100)+'%';
+      if(slotDuration>0){
+        var left=dur-slotElapsed;
+        var m=Math.floor(left/60), s=left%60;
+        time.textContent=m+':'+(s<10?'0':'')+s;
+      } else {
+        var m=Math.floor(slotElapsed/60), s=slotElapsed%60;
+        time.textContent=m+':'+(s<10?'0':'')+s;
+      }
+    } else {
+      fill.style.width='0%';
+      time.textContent='';
+    }
+  });
+}
+
+// Build user slot buttons
+(function(){
+  var h='';
+  for(var i=0;i<8;i++){
+    var hasSave=!!localStorage.getItem(slotKey(i));
+    h+='<button class="preset-btn user-slot '+(hasSave?'saved':'empty')+'" onclick="loadUserSlot('+i+')">';
+    h+='<span class="fill"></span>'+(i+1)+'<span class="slot-time"></span></button>';
+  }
+  document.getElementById('user-slots').innerHTML=h;
+})();
+
+function loadPreset(name) {
+  var pre=PRESETS[name];
+  if(!pre) return;
+  currentPresetName = name;
+  activeUserSlot = -1;
+  highlightUserSlots();
+  stopSlotTimer();
+
+  // Check for saved custom version
+  var saved = localStorage.getItem('jesidi_'+name);
+  if (saved) {
+    try {
+      var s = JSON.parse(saved);
+      for (var k in s) { if(k[0]!=='_') P[k] = s[k]; }
+      setMelStyle(s._melStyle || pre.melStyle || 'contemplativo');
+      setMelScale(s._melScale || pre.melScale || 'Pentatonica');
+      loadRecipe(pre.recipe);
+      loadProg(pre.prog||'none');
+      recalc();
+    } catch(e) { saved = null; }
+  }
+  if (!saved) {
+    P.baseHz=pre.hz; P.carrierVol=pre.carrier; P.fifthVol=pre.fifth;
+    P.padVol=pre.pad; P.earthVol=pre.earth; P.choirVol=pre.choir;
+    P.warmth=pre.warmth; P.carrierDetune=pre.cdet; P.earthDetune=pre.edet;
+    P.choirSpread=pre.cspread; P.vibratoDepth=pre.vib;
+    P.driftScale=pre.drift; P.amDepth=pre.am; P.padDetune=7.0;
+    P.chordVol=pre.chordVol||0; P.fmDepth=pre.fmDepth||0.10; P.chordSpeed=pre.chordSpeed||12;
+    P.melodyVol=pre.melodyVol||0; P.melodySpeed=pre.melodySpeed||5; P.melodyFM=pre.melodyFM||0.15;
+    P.melSustain=0.5; P.binauralVol=0; P.binauralBeat=0;
+    P.masterVol = 0.75;
+
+    setMelStyle(pre.melStyle || 'contemplativo');
+    setMelScale(pre.melScale || 'Pentatonica');
+    loadRecipe(pre.recipe);
+    loadProg(pre.prog||'none');
+    recalc();
+  }
+
+  updateAllSliders();
+
+  document.querySelectorAll('.preset-btn').forEach(function(b){
+    b.classList.toggle('active',b.textContent.trim().toLowerCase()===name);
+  });
+
+  document.getElementById('recipe-info').textContent = pre.info;
+}
+
+function toggle() {
+  if(running) {
+    scriptNode.disconnect(); ctx.close(); ctx=null;
+    running=false;
+    document.getElementById('start-btn').textContent='INICIAR';
+    document.getElementById('start-btn').classList.remove('active');
+    document.getElementById('status').textContent='';
+    return;
+  }
+  ctx=new(window.AudioContext||window.webkitAudioContext)({sampleRate:44100});
+  sampleRate=ctx.sampleRate;
+  buildTables();
+  loadRecipe(currentRecipe);
+  recalc();
+
+  // Reset phases
+  cPhase=[0,0,0]; fPhase=0; pPhase=[0,0]; lpState=0;
+  ePhase=new Float32Array(10); eDriftPhase=new Float32Array(10);
+  chPhase=new Float32Array(8); chVibPhase=new Float32Array(8); chAMPhase=new Float32Array(8);
+  chordCarrPh=[0,0,0]; chordModPh=[0,0,0]; chordAmPh=[0,0,0];
+  chordSampleCount=0; chordIdx=0;
+  melodyCarrPh=0; melodyModPh=0; melodyVibPh=0;
+  melodySampleCount=0; melodyFreq=0; melodyTargetFreq=0;
+  melodyEnvLevel=0;
+  buildMelodyScale();
+
+  var bs=1024;
+  binPhaseL=0; binPhaseR=0;
+  scriptNode=ctx.createScriptProcessor(bs,0,2);
+  scriptNode.onaudioprocess=function(e){
+    var oL=e.outputBuffer.getChannelData(0);
+    var oR=e.outputBuffer.getChannelData(1);
+    var bv=P.binauralVol, bb=P.binauralBeat, bHz=P.baseHz;
+    for(var i=0;i<bs;i++){
+      var s=gen();
+      var bL=0, bR=0;
+      if(bv>0.001 && bb>0.01){
+        bL=lkS(binPhaseL)*bv;
+        bR=lkS(binPhaseR)*bv;
+        binPhaseL=adv(binPhaseL,bHz);
+        binPhaseR=adv(binPhaseR,bHz+bb);
+      }
+      oL[i]=softClip(s+bL);
+      oR[i]=softClip(s+bR);
+    }
+  };
+  scriptNode.connect(ctx.destination);
+  running=true;
+  document.getElementById('start-btn').textContent='DETENER';
+  document.getElementById('start-btn').classList.add('active');
+  document.getElementById('status').textContent='SR: '+sampleRate+'Hz | '+currentRecipe;
+}
+
+// Init
+loadRecipe('consonante');
+loadProg('none');
+setSlotDur(slotDuration);
+</script>
+</body>
+</html>
