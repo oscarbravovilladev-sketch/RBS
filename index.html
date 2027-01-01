@@ -203,7 +203,7 @@
 </div>
 <div class="ctrl">
   <label>MELODY FM <span id="mfv">0.15</span></label>
-  <input type="range" id="sl_melodyfm" min="0" max="30" value="15"
+  <input type="range" id="sl_melodyfm" min="0" max="20" value="15"
          oninput="P.melodyFM=this.value/100;U('mfv',f2(this.value/100))">
 </div>
 <div class="ctrl">
@@ -456,8 +456,9 @@ var PRESETS = {
 // ============================================
 // ENGINE
 // ============================================
-var ctx=null,scriptNode=null,running=false;
+var ctx=null,scriptNode=null,limiterNode=null,running=false;
 var sampleRate=44100;
+var isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||('ontouchstart' in window && window.innerWidth<900);
 var TABLE_SIZE=2048;
 var sinTbl=new Float32Array(TABLE_SIZE);
 var triTbl=new Float32Array(TABLE_SIZE);
@@ -800,15 +801,16 @@ function gen() {
   // Earth
   var dScale = P.driftScale;
   var eMix=0;
-  for(var i=0;i<earthR.length&&i<10;i++) {
+  var eMax = isMobile ? Math.min(earthR.length,6) : Math.min(earthR.length,10);
+  for(var i=0;i<eMax;i++) {
     var freq=eFreqs[i];
-    if(DRIFT_RATES[i]>0) {
+    if(!isMobile && DRIFT_RATES[i]>0) {
       freq+=lkS(eDriftPhase[i])*DRIFT_AMTS[i]*dScale;
       eDriftPhase[i]=adv(eDriftPhase[i],DRIFT_RATES[i]*dScale);
     }
     // AM (breathing)
     var am = 1.0;
-    if(P.amDepth>0 && i%2===0) {
+    if(!isMobile && P.amDepth>0 && i%2===0) {
       var amRate = 0.08 + i*0.015;
       am = 1.0 - P.amDepth*0.5 + P.amDepth*0.5*lkS(adv(eDriftPhase[i]*0.1, amRate));
     }
@@ -821,7 +823,8 @@ function gen() {
   // Choir
   if(P.choirVol>0.001) {
     var cMix=0;
-    for(var i=0;i<choirR.length&&i<8;i++) {
+    var chMax=isMobile?Math.min(choirR.length,4):Math.min(choirR.length,8);
+    for(var i=0;i<chMax;i++) {
       var vib=lkS(chVibPhase[i])*P.vibratoDepth*3.0;
       var freq=chFreqs[i]+vib;
       chVibPhase[i]=adv(chVibPhase[i],chVibRates[i]);
@@ -898,9 +901,9 @@ function gen() {
     // Al unisono con la fundamental — notas graves y calidas
     var mHz = melodyFreq;
 
-    // FM armonico (1:1 = unisono) — tono calido y grave
+    // FM sub-armonico (0.5:1) — engorda sin añadir brillo
     var mModVal = lkS(melodyModPh) * P.melodyFM;
-    melodyModPh = adv(melodyModPh, mHz);
+    melodyModPh = adv(melodyModPh, mHz * 0.5);
 
     // Vibrato sutil (5.2 Hz)
     var mVib = lkS(melodyVibPh) * 0.8;
@@ -910,7 +913,7 @@ function gen() {
     var mPh = melodyCarrPh + mModVal;
     mPh = mPh - Math.floor(mPh);
 
-    out += lkS(mPh) * melodyEnvLevel * P.melodyVol * 0.7;
+    out += lkT(mPh) * melodyEnvLevel * P.melodyVol * 0.7;
     melodyCarrPh = adv(melodyCarrPh, mHz + mVib);
   }
 
@@ -1222,7 +1225,7 @@ function loadPreset(name) {
 
 function toggle() {
   if(running) {
-    scriptNode.disconnect(); ctx.close(); ctx=null;
+    scriptNode.disconnect(); if(limiterNode)limiterNode.disconnect(); ctx.close(); ctx=null; limiterNode=null;
     running=false;
     stopSlotTimer();
     document.getElementById('start-btn').textContent='INICIAR';
@@ -1230,7 +1233,8 @@ function toggle() {
     document.getElementById('status').textContent='';
     return;
   }
-  ctx=new(window.AudioContext||window.webkitAudioContext)({sampleRate:44100});
+  var sr = isMobile ? 22050 : 44100;
+  ctx=new(window.AudioContext||window.webkitAudioContext)({sampleRate:sr,latencyHint:isMobile?'playback':'interactive'});
   sampleRate=ctx.sampleRate;
   buildTables();
   loadRecipe(currentRecipe);
@@ -1247,7 +1251,7 @@ function toggle() {
   melodyEnvLevel=0;
   buildMelodyScale();
 
-  var bs=1024;
+  var bs = isMobile ? 2048 : 1024;
   binPhaseL=0; binPhaseR=0;
   scriptNode=ctx.createScriptProcessor(bs,0,2);
   scriptNode.onaudioprocess=function(e){
@@ -1267,11 +1271,19 @@ function toggle() {
       oR[i]=softClip(s+bR);
     }
   };
-  scriptNode.connect(ctx.destination);
+  // Limiter/compresor — protege altavoces pequeños de móvil
+  limiterNode=ctx.createDynamicsCompressor();
+  limiterNode.threshold.value=isMobile?-12:-6;
+  limiterNode.knee.value=10;
+  limiterNode.ratio.value=isMobile?8:4;
+  limiterNode.attack.value=0.003;
+  limiterNode.release.value=0.15;
+  scriptNode.connect(limiterNode);
+  limiterNode.connect(ctx.destination);
   running=true;
   document.getElementById('start-btn').textContent='DETENER';
   document.getElementById('start-btn').classList.add('active');
-  document.getElementById('status').textContent='SR: '+sampleRate+'Hz | '+currentRecipe;
+  document.getElementById('status').textContent='SR: '+sampleRate+'Hz'+(isMobile?' MOB':'')+' | '+currentRecipe;
   // Auto-arrancar director si hay ciclo seleccionado
   if(slotDuration>0){
     if(activeUserSlot<0) loadUserSlot(0);
