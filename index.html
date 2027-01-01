@@ -8,10 +8,10 @@
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:#0a0a0a;color:#ccc;font-family:monospace;
        padding:20px;display:flex;flex-direction:column;align-items:center;min-height:100vh}
-  h1{font-size:14px;letter-spacing:4px;color:#666;margin-bottom:6px}
-  .sub{font-size:11px;color:#444;margin-bottom:16px}
+  h1{font-size:20px;letter-spacing:6px;color:#8a7060;margin-bottom:6px}
+  .sub{font-size:11px;color:#555;margin-bottom:16px}
   #start-btn{
-    background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);
+    background:rgba(255,255,255,0.08);border:1px solid rgba(138,112,96,0.3);
     color:#aaa;font-family:monospace;font-size:13px;padding:10px 28px;
     border-radius:6px;cursor:pointer;margin-bottom:14px;letter-spacing:2px;
   }
@@ -31,14 +31,16 @@
   input[type=range]{-webkit-appearance:none;width:100%;height:24px;background:transparent;outline:none}
   input[type=range]::-webkit-slider-runnable-track{height:3px;background:#222;border-radius:2px}
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;
-    background:#777;border-radius:50%;margin-top:-8px;cursor:pointer}
+    background:#8a7060;border-radius:50%;margin-top:-8px;cursor:pointer}
   .sep{width:50px;height:1px;background:#1a1a1a;margin:10px auto}
-  .section{font-size:9px;color:#444;letter-spacing:2px;margin:4px 0 8px;text-transform:uppercase}
+  .section{font-size:12px;color:#8a7060;letter-spacing:3px;margin:4px 0 8px;text-align:center}
+  .sub-title{font-size:8px;color:#555;letter-spacing:1px;text-align:center;margin:16px 0 10px}
   #status{font-size:10px;color:#444;margin-top:12px}
   #recipe-info{
     max-width:360px;text-align:center;font-size:10px;color:#555;
     line-height:1.6;margin-top:8px;min-height:40px;
     transition:color 0.5s;
+    background:rgba(138,112,96,0.06);border-radius:6px;padding:8px 12px;
   }
   .user-slot{min-width:34px;padding:6px 12px}
   .user-slot.empty{color:#666;border-color:rgba(255,255,255,0.15)}
@@ -73,6 +75,8 @@
 
 <button id="start-btn" onclick="toggle()">INICIAR</button>
 
+<div class="sep"></div>
+<div class="section">P Á R A M O S</div>
 <div class="presets" id="recipe-btns">
   <button class="preset-btn active" onclick="loadPreset('drone')">DRONE</button>
   <button class="preset-btn" onclick="loadPreset('voces')">VOCES</button>
@@ -88,6 +92,8 @@
   <button class="preset-btn" onclick="loadPreset('acordes')">ACORDES</button>
   <button class="preset-btn" onclick="loadPreset('mantra')">MANTRA</button>
   <button class="preset-btn" onclick="loadPreset('procesion')">PROCESION</button>
+</div>
+<div class="presets" id="recipe-btns-new" style="max-width:420px;margin-bottom:16px">
   <button class="preset-btn" onclick="loadPreset('susurro')">SUSURRO</button>
   <button class="preset-btn" onclick="loadPreset('koto')">KOTO</button>
   <button class="preset-btn" onclick="loadPreset('tamboura')">TAMBOURA</button>
@@ -102,9 +108,9 @@
 <div class="section">DIRECTOR</div>
 <div class="help-wrap" style="text-align:center;margin-bottom:8px">
   <span class="help-icon">?</span>
-  <div class="help-tip">Elige una receta y pulsa INICIAR.<br><br>Selecciona un ciclo de tiempo (30", 1', 3', 7') para activar el director.<br><br>Cada slot puede guardar una configuración propia — los slots vacíos no cambian nada, lo que suena sigue sonando.<br><br>El director recorre los 8 slots con transiciones suaves, creando un discurso sonoro que evoluciona solo.<br><br>Cada receta tiene su propio director y ciclo independientes.<br><br>GUARDAR SLOT memoriza la escena actual.<br><br>RESET SLOT borra solo ese slot.<br><br>RESET ALL limpia todo el director.<br><br>HOLD retiene el sonido actual al cambiar de slot — permite copiar configuraciones entre slots sin perder lo que suena. Pulsa HOLD, haz click en el slot destino, y pulsa GUARDAR para copiar.</div>
+  <div class="help-tip">Elige un páramo y pulsa INICIAR.<br><br>Selecciona un ciclo de tiempo (30", 1', 3', 7') para activar el director.<br><br>Cada slot puede guardar una configuración propia — los slots vacíos no cambian nada, lo que suena sigue sonando.<br><br>El director recorre los 8 slots con transiciones suaves, creando un discurso sonoro que evoluciona solo.<br><br>Cada páramo tiene su propio director y ciclo independientes.<br><br>GUARDAR SLOT memoriza la escena actual.<br><br>RESET SLOT borra solo ese slot.<br><br>RESET ALL limpia todo el director.<br><br>HOLD retiene el sonido actual al cambiar de slot — permite copiar configuraciones entre slots sin perder lo que suena. Pulsa HOLD, haz click en el slot destino, y pulsa GUARDAR para copiar.</div>
 </div>
-<div style="font-size:8px;color:#444;letter-spacing:1px;margin:4px 0 10px;text-align:center">CICLOS DE TIEMPO</div>
+<div class="sub-title">CICLOS DE TIEMPO</div>
 <div style="display:flex;gap:5px;align-items:center;justify-content:center;margin-bottom:8px">
   <button class="preset-btn dur-btn active" onclick="setSlotDur(0)">OFF</button>
   <span style="width:1px;height:14px;background:#333;margin:0 2px"></span>
@@ -114,12 +120,13 @@
   <button class="preset-btn dur-btn" onclick="setSlotDur(420)">7'</button>
 </div>
 <div id="dir-content" class="dir-off">
-<div style="font-size:8px;color:#444;letter-spacing:1px;margin:4px 0 10px;text-align:center">SLOTS</div>
-<div id="user-slots" class="presets" style="max-width:200px;margin:0 auto 4px"></div>
-<div style="text-align:center;margin-bottom:4px">
+<div class="sub-title">SLOTS</div>
+<div id="user-slots" style="display:flex;flex-direction:column;gap:4px;align-items:center;margin:0 auto 4px"></div>
+<div class="sep"></div>
+<div style="text-align:center;margin-bottom:8px">
   <button id="hold-btn" class="hold-btn" onclick="toggleHold()">HOLD</button>
 </div>
-<div style="font-size:8px;color:#444;letter-spacing:1px;margin:10px 0 10px;text-align:center">ACCIONES</div>
+<div class="sub-title">ACCIONES</div>
 <div style="display:flex;gap:5px;justify-content:center;margin-bottom:8px">
   <button class="preset-btn dir-action" id="save-btn" onclick="doSave()">GUARDAR SLOT</button>
   <button class="preset-btn dir-action" onclick="doReset()">RESET SLOT</button>
@@ -127,7 +134,7 @@
 </div>
 </div>
 <div class="sep"></div>
-<div id="recipe-info" style="color:#fa6;margin:8px 0">selecciona una receta</div>
+<div id="recipe-info" style="color:#fa6;margin:8px 0">selecciona un páramo</div>
 <div class="section">MASTER</div>
 
 <div class="ctrl">
@@ -140,6 +147,7 @@
   <input type="range" id="sl_hz" min="27" max="963" value="136" step="0.1"
          oninput="setHz(this.value);U('hv',parseFloat(this.value).toFixed(1)+' Hz')">
 </div>
+<div class="sub-title">SOLFEGGIO</div>
 <div class="ctrl">
   <div style="display:flex;gap:4px;flex-wrap:wrap">
     <button class="preset-btn" onclick="setFq(136.1)">OM</button>
@@ -1441,12 +1449,14 @@ function parseDurBtn(txt){return txt==='OFF'?0:txt.indexOf('"')>0?parseInt(txt):
 function formatTime(sec){var m=Math.floor(sec/60),s=sec%60;return m+':'+(s<10?'0':'')+s;}
 
 function buildSlotButtons() {
-  var h='';
+  var h='<div style="display:flex;gap:5px;justify-content:center">';
   for(var i=0;i<8;i++){
+    if(i===4) h+='</div><div style="display:flex;gap:5px;justify-content:center">';
     var cls=localStorage.getItem(slotKey(i))?'saved':'empty';
     h+='<button class="preset-btn user-slot '+cls+'" onclick="loadUserSlot('+i+')">';
     h+=(i+1)+'<span class="slot-time"></span></button>';
   }
+  h+='</div>';
   document.getElementById('user-slots').innerHTML=h;
   slotEls=document.querySelectorAll('.user-slot');
 }
@@ -1577,7 +1587,7 @@ function loadPreset(name) {
 
   updateAllSliders();
 
-  document.querySelectorAll('#recipe-btns .preset-btn').forEach(function(b){
+  document.querySelectorAll('#recipe-btns .preset-btn, #recipe-btns-new .preset-btn').forEach(function(b){
     b.classList.toggle('active',b.textContent.trim().toLowerCase()===name);
   });
 
