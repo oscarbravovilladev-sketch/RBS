@@ -88,6 +88,14 @@
   <button class="preset-btn" onclick="loadPreset('acordes')">ACORDES</button>
   <button class="preset-btn" onclick="loadPreset('mantra')">MANTRA</button>
   <button class="preset-btn" onclick="loadPreset('procesion')">PROCESION</button>
+  <button class="preset-btn" onclick="loadPreset('susurro')">SUSURRO</button>
+  <button class="preset-btn" onclick="loadPreset('koto')">KOTO</button>
+  <button class="preset-btn" onclick="loadPreset('tamboura')">TAMBOURA</button>
+  <button class="preset-btn" onclick="loadPreset('fiordo')">FIORDO</button>
+  <button class="preset-btn" onclick="loadPreset('sabana')">SABANA</button>
+  <button class="preset-btn" onclick="loadPreset('desierto')">DESIERTO</button>
+  <button class="preset-btn" onclick="loadPreset('plenum')">PLENUM</button>
+  <button class="preset-btn" onclick="loadPreset('noche')">NOCHE</button>
 </div>
 
 <div class="sep"></div>
@@ -107,9 +115,8 @@
 </div>
 <div id="dir-content" class="dir-off">
 <div style="font-size:8px;color:#444;letter-spacing:1px;margin:4px 0 10px;text-align:center">SLOTS</div>
-<div style="display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:4px">
-  <div class="presets" id="user-slots" style="margin-bottom:0"></div>
-  <span style="width:1px;height:20px;background:#333;margin:0 6px;flex-shrink:0"></span>
+<div id="user-slots" class="presets" style="max-width:200px;margin:0 auto 4px"></div>
+<div style="text-align:center;margin-bottom:4px">
   <button id="hold-btn" class="hold-btn" onclick="toggleHold()">HOLD</button>
 </div>
 <div style="font-size:8px;color:#444;letter-spacing:1px;margin:10px 0 10px;text-align:center">ACCIONES</div>
@@ -228,6 +235,10 @@
     <button class="preset-btn mel-style" onclick="setMelStyle('narrativo')">NARRATIVO</button>
     <button class="preset-btn mel-style" onclick="setMelStyle('ondulante')">ONDULANTE</button>
     <button class="preset-btn mel-style" onclick="setMelStyle('espacial')">ESPACIAL</button>
+    <button class="preset-btn mel-style" onclick="setMelStyle('arpegio')">ARPEGIO</button>
+    <button class="preset-btn mel-style" onclick="setMelStyle('ritual')">RITUAL</button>
+    <button class="preset-btn mel-style" onclick="setMelStyle('suspiro')">SUSPIRO</button>
+    <button class="preset-btn mel-style" onclick="setMelStyle('puntillista')">PUNTILL</button>
   </div>
 </div>
 <div class="ctrl">
@@ -238,6 +249,10 @@
     <button class="preset-btn mel-scale" onclick="setMelScale('Luminosa')">Luminosa</button>
     <button class="preset-btn mel-scale" onclick="setMelScale('Profunda')">Profunda</button>
     <button class="preset-btn mel-scale" onclick="setMelScale('Quintas')">Quintas</button>
+    <button class="preset-btn mel-scale" onclick="setMelScale('Hijaz')">Hijaz</button>
+    <button class="preset-btn mel-scale" onclick="setMelScale('Miyako')">Miyako</button>
+    <button class="preset-btn mel-scale" onclick="setMelScale('Slendro')">Slendro</button>
+    <button class="preset-btn mel-scale" onclick="setMelScale('Oscura')">Oscura</button>
   </div>
 </div>
 
@@ -393,6 +408,46 @@ var RECIPE_EARTH = {
     [2.0,0.10,0],[2.005,0.08,0],      // octava
     [4.007,0.07,0],[4.015,0.06,0],    // modo ~4f
     [5.356,0.05,0],[5.365,0.04,0]     // modo fisico 5.3x
+  ],
+  // Wabi-sabi — imperfeccion japonesa, intervalos asimetricos
+  wabi: [
+    [1.0,0.14,0],[1.006,0.10,0],
+    [1.333,0.08,0],[1.339,0.06,0],    // 4/3 — cuarta justa
+    [1.778,0.07,0],[1.785,0.05,0],    // 16/9 — septima menor
+    [2.667,0.05,0],[2.675,0.04,0],    // 8/3 — apertura imperfecta
+    [0.667,0.06,1],[0.670,0.05,1]     // sub-quinta invertida
+  ],
+  // Raga — drone indio, tamboura, quintas puras
+  raga: [
+    [1.0,0.16,1],[1.002,0.14,1],      // sa (tonica fuerte)
+    [1.5,0.12,0],[1.503,0.10,0],      // pa (quinta)
+    [2.0,0.10,0],[2.003,0.08,0],      // sa alto
+    [1.333,0.06,0],[1.337,0.05,0],    // ma (cuarta)
+    [3.0,0.05,0],[3.005,0.04,0]       // pa alto
+  ],
+  // Nordico — frio, intervalos abiertos con distancia
+  nordico: [
+    [1.0,0.12,0],[1.001,0.10,0],      // unisono helado
+    [1.5,0.10,0],[1.501,0.09,0],      // quinta abierta
+    [3.0,0.08,0],[3.002,0.07,0],      // duodecima
+    [4.5,0.05,0],[4.503,0.04,0],      // 3 quintas
+    [2.0,0.04,0],[2.001,0.03,0]       // octava pura
+  ],
+  // Desierto — medio oriente, intervalos neutros
+  desierto: [
+    [1.0,0.14,0],[1.003,0.12,0],
+    [1.125,0.09,0],[1.128,0.08,0],    // 9/8 — segunda mayor
+    [1.375,0.10,0],[1.379,0.08,0],    // 11/8 — entre 4ta y tritono
+    [1.5,0.08,0],[1.504,0.07,0],      // quinta
+    [1.833,0.07,0],[1.837,0.06,0]     // 11/6 — intervalo neutro
+  ],
+  // Kora — africano, terceras menores dulces
+  kora: [
+    [1.0,0.12,1],[1.004,0.10,1],
+    [1.2,0.10,0],[1.204,0.09,0],      // 6/5 — tercera menor
+    [1.5,0.09,0],[1.505,0.08,0],      // quinta
+    [1.8,0.08,0],[1.805,0.07,0],      // 9/5 — septima menor
+    [2.4,0.06,0],[2.406,0.05,0]       // 12/5 — tercera menor alta
   ]
 };
 
@@ -405,7 +460,12 @@ var RECIPE_CHOIR = {
   om:         [[2.0,0.06],[2.005,0.055],[3.0,0.05],[3.01,0.045],[4.0,0.04],[4.015,0.035],[5.333,0.03],[6.0,0.025]],
   oceano:     [[1.5,0.05],[1.503,0.045],[2.0,0.04],[2.003,0.035],[0.75,0.04],[0.752,0.035],[3.0,0.025],[3.005,0.02]],
   aurora:     [[2.5,0.06],[2.51,0.055],[3.333,0.05],[3.345,0.045],[5.0,0.04],[5.015,0.035],[6.667,0.03],[8.333,0.02]],
-  cuenco:     [[4.007,0.06],[4.02,0.05],[5.356,0.04],[5.37,0.035],[10.71,0.03],[10.75,0.025],[8.02,0.025],[1.891,0.03]]
+  cuenco:     [[4.007,0.06],[4.02,0.05],[5.356,0.04],[5.37,0.035],[10.71,0.03],[10.75,0.025],[8.02,0.025],[1.891,0.03]],
+  wabi:       [[1.333,0.05],[1.34,0.045],[1.778,0.04],[1.785,0.035],[2.667,0.03],[2.675,0.025],[4.0,0.02],[0.667,0.025]],
+  raga:       [[2.0,0.06],[2.005,0.055],[3.0,0.05],[3.01,0.045],[4.0,0.04],[4.01,0.035],[1.5,0.04],[1.504,0.035]],
+  nordico:    [[3.0,0.05],[3.005,0.045],[4.5,0.04],[4.505,0.035],[6.0,0.03],[6.005,0.025],[9.0,0.02],[9.005,0.015]],
+  desierto:   [[1.375,0.06],[1.38,0.055],[1.833,0.05],[1.84,0.04],[2.75,0.04],[2.76,0.035],[3.667,0.03],[2.25,0.025]],
+  kora:       [[2.4,0.06],[2.41,0.05],[1.8,0.05],[1.808,0.04],[3.0,0.04],[3.01,0.035],[3.6,0.03],[4.8,0.025]]
 };
 
 // Carrier ratios por receta (3 voces: fundamental + 2 intervalos)
@@ -418,7 +478,12 @@ var RECIPE_CARRIER = {
   om:         [1.0, 1.5, 2.0],       // fundamental + 5a + octava
   oceano:     [1.0, 0.5, 0.75],      // sub-octava + sub-quinta
   aurora:     [1.0, 1.25, 1.667],    // 3a mayor + 6a mayor
-  cuenco:     [1.0, 1.659, 2.0]      // ratio real del cuenco + octava
+  cuenco:     [1.0, 1.659, 2.0],     // ratio real del cuenco + octava
+  wabi:       [1.0, 1.333, 0.667],   // cuarta + sub-quinta invertida
+  raga:       [1.0, 1.5, 2.0],       // tamboura: sa-pa-sa
+  nordico:    [1.0, 1.5, 3.0],       // quintas abiertas, frias
+  desierto:   [1.0, 1.375, 1.5],     // cuarto de tono + quinta
+  kora:       [1.0, 1.2, 1.5]        // tercera menor + quinta
 };
 
 // Progresiones de acordes (afinacion justa)
@@ -427,7 +492,10 @@ var RECIPE_PROG = {
   major:  [[1, 5/4, 3/2], [4/3, 5/3, 2], [1, 5/4, 3/2], [3/2, 15/8, 9/4]],
   minor:  [[1, 6/5, 3/2], [4/3, 8/5, 2], [1, 6/5, 3/2], [3/2, 9/5, 9/4]],
   sacred: [[1, 3/2, 2], [4/3, 2, 8/3], [1, 3/2, 2], [3/2, 9/4, 3]],
-  dream:  [[1, 5/4, 3/2], [1, 6/5, 8/5], [4/3, 5/3, 2], [1, 5/4, 3/2]]
+  dream:  [[1, 5/4, 3/2], [1, 6/5, 8/5], [4/3, 5/3, 2], [1, 5/4, 3/2]],
+  suspended: [[1, 4/3, 3/2], [3/2, 2, 9/4], [1, 4/3, 3/2], [4/3, 16/9, 2]],
+  modal:     [[1, 3/2, 2], [1, 4/3, 2], [1, 5/4, 2], [1, 3/2, 2]],
+  luminous:  [[1, 5/4, 5/3], [1, 3/2, 2], [5/4, 5/3, 5/2], [1, 5/4, 5/3]]
 };
 
 // Presets completos
@@ -459,7 +527,23 @@ var PRESETS = {
   mantra:   { hz:136.1, carrier:0.10,fifth:0.05,pad:0.10,earth:0.45,choir:0.25, warmth:0.80,cdet:4,  edet:0.15,cspread:6, vib:0.35,drift:0.4, am:0.30, chordVol:0.50,fmDepth:0.08,chordSpeed:16, melodyVol:0.25,melodySpeed:7,melodyFM:0.06, recipe:'om',prog:'sacred',melStyle:'campana',melScale:'Quintas',
               info:'OM sagrado — campanas sobre quintas abiertas' },
   procesion:{ hz:65.41, carrier:0.20,fifth:0.10,pad:0.05,earth:0.55,choir:0.15, warmth:0.88,cdet:3,  edet:0.20,cspread:4, vib:0.15,drift:0.3, am:0.25, chordVol:0.45,fmDepth:0.18,chordSpeed:20, melodyVol:0.20,melodySpeed:8,melodyFM:0.18, recipe:'quintas',prog:'minor',melStyle:'narrativo',melScale:'Profunda',
-              info:'Procesion medieval — frases narrativas profundas sobre quintas' }
+              info:'Procesion medieval — frases narrativas profundas sobre quintas' },
+  susurro:  { hz:174.0, carrier:0.10,fifth:0.0, pad:0.0, earth:0.20,choir:0.0,  warmth:0.90,cdet:2,  edet:0.10,cspread:3, vib:0.10,drift:0.2, am:0.15, chordVol:0,fmDepth:0.05,chordSpeed:20, melodyVol:0.15,melodySpeed:10,melodyFM:0.05, recipe:'consonante',prog:'none',melStyle:'puntillista',melScale:'Pentatonica',
+              info:'Casi silencio — gotas minimas sobre un hilo de drone' },
+  koto:     { hz:196.0, carrier:0.05,fifth:0.0, pad:0.0, earth:0.60,choir:0.0,  warmth:0.70,cdet:4,  edet:0.40,cspread:5, vib:0.10,drift:0.8, am:0.45, chordVol:0,fmDepth:0.10,chordSpeed:18, melodyVol:0.20,melodySpeed:8,melodyFM:0.20, recipe:'wabi',prog:'suspended',melStyle:'puntillista',melScale:'Miyako',
+              info:'Wabi-sabi — imperfeccion bella. Gotas Miyako sobre cuartas suspendidas' },
+  tamboura: { hz:136.1, carrier:0.25,fifth:0.20,pad:0.05,earth:0.85,choir:0.0,  warmth:0.85,cdet:3,  edet:0.20,cspread:5, vib:0.30,drift:0.6, am:0.35, chordVol:0.30,fmDepth:0.06,chordSpeed:20, melodyVol:0.25,melodySpeed:6,melodyFM:0.08, recipe:'raga',prog:'modal',melStyle:'ondulante',melScale:'Hijaz',
+              info:'Tamboura — drone indio con quinta pura y escala Hijaz' },
+  fiordo:   { hz:82.41, carrier:0.20,fifth:0.25,pad:0.12,earth:0.70,choir:0.20, warmth:0.50,cdet:2,  edet:0.12,cspread:8, vib:0.10,drift:0.3, am:0.20, chordVol:0,fmDepth:0.10,chordSpeed:24, melodyVol:0.15,melodySpeed:12,melodyFM:0.10, recipe:'nordico',prog:'sacred',melStyle:'suspiro',melScale:'Quintas',
+              info:'Fiordo — quintas heladas, espacio inmenso. Suspiros lentos' },
+  sabana:   { hz:196.0, carrier:0.10,fifth:0.10,pad:0.10,earth:0.70,choir:0.15, warmth:0.80,cdet:5,  edet:0.35,cspread:7, vib:0.30,drift:1.0, am:0.55, chordVol:0.40,fmDepth:0.15,chordSpeed:8,  melodyVol:0.35,melodySpeed:3.5,melodyFM:0.15, recipe:'kora',prog:'minor',melStyle:'arpegio',melScale:'Pentatonica',
+              info:'Sabana africana — calor, terceras menores, arpegios pentatonicos' },
+  desierto: { hz:174.0, carrier:0.20,fifth:0.0, pad:0.10,earth:0.75,choir:0.30, warmth:0.75,cdet:5,  edet:0.30,cspread:8, vib:0.45,drift:0.9, am:0.50, chordVol:0,fmDepth:0.12,chordSpeed:16, melodyVol:0.25,melodySpeed:5,melodyFM:0.12, recipe:'desierto',prog:'none',melStyle:'narrativo',melScale:'Hijaz',
+              info:'Desierto — cuartos de tono, intervalos neutros, frases Hijaz' },
+  plenum:   { hz:264.0, carrier:0.20,fifth:0.15,pad:0.12,earth:0.70,choir:0.45, warmth:0.72,cdet:5,  edet:0.30,cspread:8, vib:0.30,drift:0.8, am:0.40, chordVol:0.55,fmDepth:0.12,chordSpeed:10, melodyVol:0.30,melodySpeed:4,melodyFM:0.12, recipe:'aurora',prog:'luminous',melStyle:'arpegio',melScale:'Luminosa',
+              info:'Plenum — todas las capas vivas. Arpegios luminosos, celebracion cosmica' },
+  noche:    { hz:528.0, carrier:0.05,fifth:0.0, pad:0.06,earth:0.35,choir:0.10, warmth:0.55,cdet:8,  edet:0.45,cspread:10,vib:0.15,drift:1.2, am:0.60, chordVol:0,fmDepth:0.08,chordSpeed:14, melodyVol:0.15,melodySpeed:9,melodyFM:0.25, recipe:'gamelan',prog:'none',melStyle:'puntillista',melScale:'Slendro',
+              info:'Noche — 528Hz susurrado. Gotas metalicas Slendro como luciernagas' }
 };
 
 // ============================================
@@ -526,7 +610,11 @@ var MEL2_STYLE_MAP = {
   campana: 'contemplativo',
   narrativo: 'ondulante',
   ondulante: 'campana',
-  espacial: 'narrativo'
+  espacial: 'narrativo',
+  arpegio: 'suspiro',
+  ritual: 'puntillista',
+  suspiro: 'arpegio',
+  puntillista: 'ritual'
 };
 
 // Melody composer — celulas melodicas (portado de j-FM2)
@@ -588,6 +676,42 @@ var CELL_PRESETS = {
     [0, 2, 5],           // intervalos crecientes — expansion
     [4, 1, 3],           // saltos en triangulo — misterio
     [0, 4, 1, 3],       // zigzag amplio — constelaciones
+  ],
+  arpegio: [
+    [0, 2, 4],           // triada ascendente
+    [4, 2, 0],           // triada descendente
+    [0, 2, 4, 2],        // arco de arpa
+    [0, 2, 4, 6],        // cascada larga subiendo
+    [6, 4, 2, 0],        // cascada larga bajando
+    [0, 4, 2, 4, 0],     // patron roto
+    [0, 2, 0, 4, 0],     // pedal con saltos
+  ],
+  ritual: [
+    [0, 1, 0, 1, 0, 1],  // oscilacion obsesiva
+    [0, 2, 0, 2, 0, 2],  // mantra ancho
+    [0, 1, 2, 0, 1, 2],  // loop de 3 repetido
+    [0, 3, 0, 3],         // mantra de 5ta
+    [2, 0, 2, 0, 2, 0],   // invertido
+    [0, 1, 0, 1, 2, 1],   // loop con variacion al final
+  ],
+  suspiro: [
+    [4, 3, 2, 1, 0],     // descenso completo
+    [3, 1, 0],            // salto-paso abajo
+    [5, 3, 0],            // cascada ancha
+    [2, 1, 0],            // suspiro corto
+    [4, 2, 0],            // terceras descendentes
+    [6, 4, 2, 0],         // respiracion muy larga
+    [3, 2],               // caida minima
+  ],
+  puntillista: [
+    [0],                  // gota sola
+    [0],                  // repetir
+    [0, 3],              // salto aislado
+    [0, 2],              // salto medio
+    [3],                  // nota alta sola
+    [4],                  // nota mas alta sola
+    [0, 4, 0],           // arco rapido
+    [2],                  // nota media sola
   ]
 };
 
@@ -609,7 +733,11 @@ var MEL_SCALES = {
   'Pura':        [1, 5/4, 4/3, 3/2, 2],           // mayor pura, abierta
   'Luminosa':    [1, 9/8, 3/2, 5/3, 2],           // saltos luminosos
   'Profunda':    [1, 4/3, 3/2, 5/3, 2],           // cuartas y sextas, profunda
-  'Quintas':     [1, 3/2, 2, 3, 4]                // quintas apiladas, catedralicio
+  'Quintas':     [1, 3/2, 2, 3, 4],               // quintas apiladas, catedralicio
+  'Hijaz':       [1, 16/15, 5/4, 4/3, 3/2],       // medio oriente, segunda aumentada
+  'Miyako':      [1, 16/15, 4/3, 3/2, 8/5],       // japonesa, tension sutil
+  'Slendro':     [1, 9/8, 5/4, 3/2, 7/4],         // gamelan, septima armonica
+  'Oscura':      [1, 16/15, 6/5, 3/2, 8/5]        // frigia/flamenca, oscura
 };
 var melScaleName = 'Pentatonica';
 
