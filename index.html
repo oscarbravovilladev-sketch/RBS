@@ -898,9 +898,9 @@ function gen() {
     // Al unisono con la fundamental — notas graves y calidas
     var mHz = melodyFreq;
 
-    // FM armonico (2:1 = octava) — tono claro con brillo, no inarmonico
+    // FM armonico (1:1 = unisono) — tono calido y grave
     var mModVal = lkS(melodyModPh) * P.melodyFM;
-    melodyModPh = adv(melodyModPh, mHz * 2);
+    melodyModPh = adv(melodyModPh, mHz);
 
     // Vibrato sutil (5.2 Hz)
     var mVib = lkS(melodyVibPh) * 0.8;
