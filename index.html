@@ -193,12 +193,12 @@
 
 <div class="ctrl">
   <label>MELODY VOL <span id="mlv">0.00</span></label>
-  <input type="range" id="sl_melodyvol" min="0" max="50" value="0"
+  <input type="range" id="sl_melodyvol" min="0" max="80" value="0"
          oninput="P.melodyVol=this.value/100;U('mlv',f2(this.value/100))">
 </div>
 <div class="ctrl">
   <label>NOTE SPEED s <span id="msv">5</span></label>
-  <input type="range" id="sl_melodyspeed" min="2" max="20" value="5" step="0.5"
+  <input type="range" id="sl_melodyspeed" min="1.5" max="20" value="5" step="0.5"
          oninput="P.melodySpeed=parseFloat(this.value);U('msv',parseFloat(this.value).toFixed(1))">
 </div>
 <div class="ctrl">
@@ -488,7 +488,7 @@ var chordGlideAlpha=0;
 var CHORD_GAINS=[0.35, 0.28, 0.22]; // root > third > fifth
 
 // Melody voice — synthesis
-var melodyCarrPh=0, melodyModPh=0, melodyVibPh=0;
+var melodyCarrPh=0, melodyModPh=0, melodyVibPh=0, melodyFifthPh=0, melodySubPh=0;
 var melodyFreq=0, melodyTargetFreq=0;
 var melodySampleCount=0;
 var melodyScale=[];
@@ -498,50 +498,87 @@ var melodyAttacking=false, melodyAttackPh=0;
 // Per-buffer precomputed values (avoid Math.exp per sample)
 var _melDecayRate=1, _samplesPerChord=1, _samplesPerNote=1, _melFloor=0;
 var _melAttackRate=0;
+var _samplesPerNote2=1;
 
-// Melody composer — celulas melodicas (inspirado en j-FM2)
-// Celulas melodicas — movimientos minimos, pasos cercanos
-// Cada nota emerge del drone, no "suena" como evento separado
+// Melody voice 2 — segunda voz independiente (conversacion con mel1)
+var mel2CarrPh=0, mel2FifthPh=0, mel2SubPh=0, mel2VibPh=0, mel2ModPh=0;
+var mel2Freq=0, mel2TargetFreq=0;
+var mel2SampleCount=0;
+var mel2EnvLevel=0;
+var mel2Attacking=false, mel2AttackPh=0;
+var mel2Memory = {
+  motif: [], cell: null, motifAge: 0,
+  inPhrase: false, phraseNotes: [], phraseIdx: 0,
+  silenceLeft: 3, lastDeg: 0
+};
+// Mel2 usa estilo complementario al de mel1
+var MEL2_STYLE_MAP = {
+  contemplativo: 'espacial',
+  campana: 'contemplativo',
+  narrativo: 'ondulante',
+  ondulante: 'campana',
+  espacial: 'narrativo'
+};
+
+// Melody composer — celulas melodicas (portado de j-FM2)
+// Patrones de GRADOS en la escala extendida (2 octavas = 10 grados)
 var CELL_PRESETS = {
   contemplativo: [
-    [0, 1],              // paso minimo
-    [1, 0],              // retorno
-    [0, 1, 0],           // ornamento
-    [0, 1, 2],           // ascenso suave
-    [2, 1, 0],           // descenso suave
-    [0],                 // nota sola
-    [1, 2, 1],           // arco minimo
+    [0, 1, 2, 1],       // paso a 3ra, vuelve — clasico meditativo
+    [0, 2, 1, 0],       // salto a 3ra, descenso por pasos
+    [2, 1, 0],          // descenso desde 3ra — calma, llegada
+    [0, 1, 0],          // nota vecina — ornamento minimo
+    [0, 3, 2],          // salto a 5ta, paso abajo — apertura
+    [3, 2, 1, 0],       // descenso desde 5ta — resolucion completa
+    [0, 1, 2, 3],       // ascenso a 5ta — esperanza
+    [0, 2, 3, 2],       // subida con reposo en 5ta
+    [1, 0, 1, 2],       // dip y ascenso — respiracion
+    [0, 1, 3, 1],       // paso, salto, vuelta — pregunta
+    [0, 2],             // salto de 3ra — dulce
+    [3, 0],             // 5ta a raiz — llegada
   ],
   campana: [
-    [0],                 // golpe unico
-    [0, 1],              // paso
-    [0, 2],              // tercera
-    [2, 1],              // descenso
-    [0],                 // golpe
-    [1, 0],              // retorno
+    [0],                 // golpe unico — atencion
+    [0, 0],              // nota repetida — enfasis
+    [0, 2],              // 3ra — dulce
+    [0, 3],              // 5ta — abierto
+    [0, 4],              // casi octava — luminoso
+    [2, 0],              // 3ra descendente — eco
+    [3, 0],              // 5ta a raiz — llegada
+    [0, 1],              // paso minimo — susurro
   ],
   narrativo: [
-    [0, 1, 2, 1],       // arco corto
-    [2, 1, 0],           // descenso
-    [0, 1, 2, 3],       // ascenso gradual
-    [3, 2, 1, 0],       // descenso gradual
-    [0, 1, 0],           // ornamento
-    [0, 2, 1],           // salto y paso
+    [0, 1, 2, 3, 4],    // ascenso completo — viaje
+    [4, 3, 2, 1, 0],    // descenso completo — retorno
+    [0, 2, 4, 3, 1],    // arco: sube, cima, baja — suspiro
+    [0, 1, 3, 4, 3, 1], // subida y caida — ola larga
+    [1, 0, 2, 3, 2],    // dip, luego escalada — esperanza
+    [0, 1, 2, 1, 0],    // palindromo — ida y vuelta
+    [0, 3, 2, 4, 3],    // zigzag ascendente — curiosidad
+    [4, 2, 0],           // descenso ancho — gravedad
+    [0, 1, 2, 3, 2, 0], // arco simetrico — respiracion larga
   ],
   ondulante: [
-    [0, 1, 0],           // oscilacion minima
-    [1, 0, 1],           // pendulo
-    [0, 1, 2, 1, 0],    // ola
-    [0, 1, 0, 1],       // respiracion
-    [1, 2, 1, 0],       // arco
+    [0, 1, 0, 1],       // oscilacion estrecha
+    [0, 2, 0, 2],       // oscilacion ancha
+    [1, 0, 1, 0, 1],    // pendulo de 5 notas
+    [0, 1, 2, 1, 0],    // ola simetrica
+    [2, 1, 2, 3, 2],    // ola en registro alto
+    [0, 1, 0, -1, 0],   // onda que baja del inicio
+    [0, 2, 1, 2, 0],    // ola irregular
+    [1, 2, 1, 0, 1],    // meandro
+    [0, 1, 2, 1, 2, 1], // rizo largo
   ],
   espacial: [
-    [0, 2],              // salto suave
-    [2, 0],              // retorno
-    [0, 3],              // cuarta/quinta
-    [0, 1, 3],           // expansion gradual
-    [3, 1, 0],           // contraccion
-    [0],                 // nota sola
+    [0, 4],              // salto grande — cielo
+    [4, 0],              // caida — vertigo
+    [0, 3, 0],           // 5ta y vuelta — eco lejano
+    [0, 4, 2],           // arco con intervalo grande
+    [0, 5],              // octava pentatonica — apertura total
+    [5, 3, 0],           // cascada desde octava
+    [0, 2, 5],           // intervalos crecientes — expansion
+    [4, 1, 3],           // saltos en triangulo — misterio
+    [0, 4, 1, 3],       // zigzag amplio — constelaciones
   ]
 };
 
@@ -557,14 +594,13 @@ var melMemory = {
 };
 var melCellStyle = 'contemplativo';
 
-// Escalas melodicas — intervalos intimos, 1 sola octava
-// Ratios cercanos al drone para que las notas emerjan como armonicos
+// Escalas melodicas — 2 octavas, ratios abiertos (portado de j-FM2)
 var MEL_SCALES = {
   'Pentatonica': [1, 9/8, 5/4, 3/2, 5/3],        // pentatonica mayor, familiar y calida
-  'Pura':        [1, 6/5, 4/3, 3/2, 8/5],         // menor natural, introspectiva
-  'Luminosa':    [1, 9/8, 5/4, 4/3, 3/2],         // pasos pequeños, luminosa suave
-  'Profunda':    [1, 16/15, 6/5, 4/3, 3/2],       // semitonos graves, tension sutil
-  'Quintas':     [1, 4/3, 3/2, 9/8, 16/9]         // cuartas y quintas, catedralicio
+  'Pura':        [1, 5/4, 4/3, 3/2, 2],           // mayor pura, abierta
+  'Luminosa':    [1, 9/8, 3/2, 5/3, 2],           // saltos luminosos
+  'Profunda':    [1, 4/3, 3/2, 5/3, 2],           // cuartas y sextas, profunda
+  'Quintas':     [1, 3/2, 2, 3, 4]                // quintas apiladas, catedralicio
 };
 var melScaleName = 'Pentatonica';
 
@@ -616,11 +652,13 @@ function loadProg(name) {
 function buildMelodyScale() {
   melodyScale = [];
   var base = MEL_SCALES[melScaleName] || MEL_SCALES['Pentatonica'];
-  // 1 sola octava — notas cercanas, sin saltos alertantes
-  for (var d=0; d<base.length; d++) {
-    melodyScale.push(base[d]);
+  // 2 octavas — rango abierto como j-FM2
+  for (var oct=1; oct<=2; oct*=2) {
+    for (var d=0; d<base.length; d++) {
+      melodyScale.push(base[d] * oct);
+    }
   }
-  // Init
+  // Init — empezar en la zona media de la escala
   melMemory.lastDeg = Math.floor(melodyScale.length/3);
   melodyTargetFreq = P.baseHz * melodyScale[melMemory.lastDeg];
   melodyFreq = melodyTargetFreq;
@@ -639,8 +677,9 @@ function createMelMotif() {
     if(cell[i]>cellMax)cellMax=cell[i];
     if(cell[i]<cellMin)cellMin=cell[i];
   }
-  var maxS=Math.min(melodyScale.length-1-cellMax, Math.floor(melodyScale.length*0.65));
-  var minS=Math.max(-cellMin, Math.floor(melodyScale.length*0.2));
+  // Favorecer octava baja (cerca del drone) pero permitir que las celulas suban
+  var minS=Math.max(0, -cellMin);
+  var maxS=Math.min(Math.floor(melodyScale.length/2), melodyScale.length-1-cellMax);
   if(maxS<minS)maxS=minS;
   var startDeg=minS+Math.floor(Math.random()*Math.max(1,maxS-minS+1));
   var motif=[];
@@ -676,6 +715,95 @@ function varyMelMotif(motif) {
   }
 }
 
+// ============================================================
+// MELODIA 2 — compositor independiente
+// ============================================================
+function createMel2Motif() {
+  var style = MEL2_STYLE_MAP[melCellStyle] || 'espacial';
+  var cells = CELL_PRESETS[style] || CELL_PRESETS.espacial;
+  var cell = cells[Math.floor(Math.random()*cells.length)];
+  mel2Memory.cell = cell;
+  var cellMax=0, cellMin=0;
+  for(var i=0;i<cell.length;i++){
+    if(cell[i]>cellMax)cellMax=cell[i];
+    if(cell[i]<cellMin)cellMin=cell[i];
+  }
+  var minS=Math.max(0,-cellMin);
+  var maxS=Math.min(Math.floor(melodyScale.length/2),melodyScale.length-1-cellMax);
+  if(maxS<minS)maxS=minS;
+  var startDeg=minS+Math.floor(Math.random()*Math.max(1,maxS-minS+1));
+  var motif=[];
+  for(var i=0;i<cell.length;i++){
+    var deg=startDeg+cell[i];
+    deg=Math.max(0,Math.min(deg,melodyScale.length-1));
+    motif.push(melodyScale[deg]);
+  }
+  mel2Memory.lastDeg=startDeg+cell[cell.length-1];
+  mel2Memory.lastDeg=Math.max(0,Math.min(mel2Memory.lastDeg,melodyScale.length-1));
+  return motif;
+}
+function varyMel2Motif(motif) {
+  var r=Math.random();
+  if(r<0.35 && mel2Memory.cell) {
+    var shift=Math.random()<0.5?1:-1;
+    var ns=mel2Memory.lastDeg+shift;
+    ns=Math.max(0,Math.min(ns,melodyScale.length-4));
+    var v=[];
+    for(var i=0;i<mel2Memory.cell.length;i++){
+      var deg=ns+mel2Memory.cell[i];
+      deg=Math.max(0,Math.min(deg,melodyScale.length-1));
+      v.push(melodyScale[deg]);
+    }
+    mel2Memory.lastDeg=ns+mel2Memory.cell[mel2Memory.cell.length-1];
+    mel2Memory.lastDeg=Math.max(0,Math.min(mel2Memory.lastDeg,melodyScale.length-1));
+    return v;
+  } else if(r<0.55) {
+    return motif.slice().reverse();
+  } else {
+    return motif.slice();
+  }
+}
+function nextMel2Note() {
+  if(melodyScale.length===0) return false;
+  if(mel2Memory.silenceLeft>0){ mel2Memory.silenceLeft--; return false; }
+  if(!mel2Memory.inPhrase){
+    var d=Math.random(), has=mel2Memory.motif.length>0;
+    if(d<0.25||!has){
+      mel2Memory.motif=createMel2Motif();
+      mel2Memory.motifAge=0;
+      mel2Memory.phraseNotes=mel2Memory.motif.slice();
+      mel2Memory.phraseIdx=0;
+      mel2Memory.inPhrase=true;
+    } else if(d<0.60){
+      mel2Memory.motifAge++;
+      mel2Memory.phraseNotes=mel2Memory.motifAge>3?
+        varyMel2Motif(mel2Memory.motif):mel2Memory.motif.slice();
+      mel2Memory.phraseIdx=0;
+      mel2Memory.inPhrase=true;
+    } else {
+      mel2Memory.silenceLeft=2+Math.floor(Math.random()*3);
+      return false;
+    }
+  }
+  if(mel2Memory.inPhrase && mel2Memory.phraseIdx<mel2Memory.phraseNotes.length){
+    mel2TargetFreq=P.baseHz*mel2Memory.phraseNotes[mel2Memory.phraseIdx];
+    mel2Memory.phraseIdx++;
+    if(mel2Memory.phraseIdx>=mel2Memory.phraseNotes.length){
+      mel2Memory.inPhrase=false;
+      if(Math.random()<0.35 && mel2Memory.motif.length>0){
+        mel2Memory.phraseNotes=varyMel2Motif(mel2Memory.motif);
+        mel2Memory.phraseIdx=0;
+        mel2Memory.inPhrase=true;
+        mel2Memory.silenceLeft=1;
+      } else {
+        mel2Memory.silenceLeft=2+Math.floor(Math.random()*4);
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
 function nextMelodyNote() {
   if(melodyScale.length===0) return false;
   // Silencio entre frases
@@ -684,20 +812,22 @@ function nextMelodyNote() {
   if(!melMemory.inPhrase){
     var d=Math.random(), has=melMemory.motif.length>0;
     if(d<0.25||!has){
+      // NUEVA FRASE — celula melodica nueva
       melMemory.motif=createMelMotif();
       melMemory.motifAge=0;
       melMemory.phraseNotes=melMemory.motif.slice();
       melMemory.phraseIdx=0;
       melMemory.inPhrase=true;
     } else if(d<0.75){
+      // REPETIR motivo — la repeticion CREA la melodia
       melMemory.motifAge++;
       melMemory.phraseNotes=melMemory.motifAge>3?
         varyMelMotif(melMemory.motif):melMemory.motif.slice();
       melMemory.phraseIdx=0;
       melMemory.inPhrase=true;
     } else {
-      // Silencio largo entre frases — dejar que el drone respire
-      melMemory.silenceLeft=4+Math.floor(Math.random()*6);
+      // SILENCIO — breve, que el drone respire
+      melMemory.silenceLeft=1+Math.floor(Math.random()*2);
       return false;
     }
   }
@@ -707,14 +837,15 @@ function nextMelodyNote() {
     melMemory.phraseIdx++;
     if(melMemory.phraseIdx>=melMemory.phraseNotes.length){
       melMemory.inPhrase=false;
-      if(Math.random()<0.35 && melMemory.motif.length>0){
+      // 50% chance de RESPUESTA — call/response como j-FM2
+      if(Math.random()<0.50 && melMemory.motif.length>0){
         melMemory.phraseNotes=varyMelMotif(melMemory.motif);
         melMemory.phraseIdx=0;
         melMemory.inPhrase=true;
-        melMemory.silenceLeft=2+Math.floor(Math.random()*3); // pausa antes de respuesta
+        melMemory.silenceLeft=1; // pausa breve antes de respuesta
       } else {
-        // Silencio largo despues de frase
-        melMemory.silenceLeft=5+Math.floor(Math.random()*8);
+        // Silencio despues de frase — 1-3 ticks
+        melMemory.silenceLeft=1+Math.floor(Math.random()*3);
       }
     }
     return true;
@@ -896,19 +1027,70 @@ function gen() {
     }
     melodyFreq += (melodyTargetFreq - melodyFreq) * melodyGlideAlpha;
     var mHz = melodyFreq;
+    // Vibrato suave compartido
+    var mVib = lkS(melodyVibPh) * 0.5;
+    melodyVibPh = adv(melodyVibPh, 5.2);
     if(isMobile) {
-      // Mobile: sine directa, sin FM ni vibrato
-      out += lkS(melodyCarrPh) * melodyEnvLevel * P.melodyVol * 0.7;
-      melodyCarrPh = adv(melodyCarrPh, mHz);
-    } else {
-      var mModVal = lkS(melodyModPh) * P.melodyFM;
-      melodyModPh = adv(melodyModPh, mHz * 0.5);
-      var mVib = lkS(melodyVibPh) * 0.8;
-      melodyVibPh = adv(melodyVibPh, 5.2);
-      var mPh = melodyCarrPh + mModVal;
-      mPh = mPh - Math.floor(mPh);
-      out += lkS(mPh) * melodyEnvLevel * P.melodyVol * 0.7;
+      // Mobile: root + sub-octave
+      var mRoot = lkS(melodyCarrPh);
       melodyCarrPh = adv(melodyCarrPh, mHz + mVib);
+      var mSub = lkS(melodySubPh) * 0.4;
+      melodySubPh = adv(melodySubPh, mHz * 0.5);
+      out += (mRoot + mSub) * 0.7 * melodyEnvLevel * P.melodyVol;
+    } else {
+      // Desktop: acorde profundo — root + fifth + sub + octava brillante
+      // Root
+      var mRoot = lkS(melodyCarrPh);
+      melodyCarrPh = adv(melodyCarrPh, mHz + mVib);
+      // Quinta justa (3:2) — apertura
+      var mFifth = lkS(melodyFifthPh) * 0.4;
+      melodyFifthPh = adv(melodyFifthPh, mHz * 1.5 + mVib * 0.7);
+      // Sub-octava — profundidad
+      var mSub = lkS(melodySubPh) * 0.5;
+      melodySubPh = adv(melodySubPh, mHz * 0.5);
+      // FM octava (ratio 2:1) — brillo, no clarinete
+      var mFM = 0;
+      if(P.melodyFM > 0.001) {
+        mFM = lkS(melodyModPh) * P.melodyFM;
+        melodyModPh = adv(melodyModPh, mHz * 2.0);
+      }
+      var mChord = (mRoot + mFifth + mSub + mFM) * 0.45;
+      out += mChord * melodyEnvLevel * P.melodyVol;
+    }
+  }
+
+  // Melody 2 — segunda voz, estilo complementario, 55% vol
+  if(P.melodyVol>0.001 && melodyScale.length>0) {
+    mel2SampleCount++;
+    if(mel2SampleCount >= _samplesPerNote2) {
+      mel2SampleCount = 0;
+      if(nextMel2Note()) { mel2Attacking=true; mel2AttackPh=0; }
+    }
+    if(mel2Attacking) {
+      mel2AttackPh += _melAttackRate;
+      if(mel2AttackPh >= 1.0) { mel2AttackPh=1.0; mel2Attacking=false; }
+      mel2EnvLevel = mel2AttackPh * mel2AttackPh;
+    } else {
+      mel2EnvLevel *= _melDecayRate;
+      if(mel2EnvLevel < _melFloor) mel2EnvLevel = _melFloor;
+    }
+    mel2Freq += (mel2TargetFreq - mel2Freq) * melodyGlideAlpha;
+    var m2Hz = mel2Freq;
+    var m2Vib = lkS(mel2VibPh) * 0.4;
+    mel2VibPh = adv(mel2VibPh, 4.8);
+    if(isMobile) {
+      var m2Root = lkS(mel2CarrPh);
+      mel2CarrPh = adv(mel2CarrPh, m2Hz + m2Vib);
+      out += m2Root * mel2EnvLevel * P.melodyVol * 0.55;
+    } else {
+      var m2Root = lkS(mel2CarrPh);
+      mel2CarrPh = adv(mel2CarrPh, m2Hz + m2Vib);
+      var m2Fifth = lkS(mel2FifthPh) * 0.35;
+      mel2FifthPh = adv(mel2FifthPh, m2Hz * 1.5 + m2Vib * 0.6);
+      var m2Sub = lkS(mel2SubPh) * 0.45;
+      mel2SubPh = adv(mel2SubPh, m2Hz * 0.5);
+      var m2Chord = (m2Root + m2Fifth + m2Sub) * 0.4;
+      out += m2Chord * mel2EnvLevel * P.melodyVol * 0.55;
     }
   }
 
@@ -1241,9 +1423,16 @@ function toggle() {
   chPhase=new Float32Array(8); chVibPhase=new Float32Array(8); chAMPhase=new Float32Array(8);
   chordCarrPh=[0,0,0]; chordModPh=[0,0,0]; chordAmPh=[0,0,0];
   chordSampleCount=0; chordIdx=0;
-  melodyCarrPh=0; melodyModPh=0; melodyVibPh=0;
-  melodySampleCount=0; melodyFreq=0; melodyTargetFreq=0;
+  melodyCarrPh=0; melodyModPh=0; melodyVibPh=0; melodyFifthPh=0; melodySubPh=0;
+  melodySampleCount=99999999; melodyFreq=0; melodyTargetFreq=0;
   melodyEnvLevel=0; melodyAttacking=false; melodyAttackPh=0;
+  // Mel2 reset — arranca desfasada (3 ticks de silencio inicial)
+  mel2CarrPh=0; mel2FifthPh=0; mel2SubPh=0; mel2VibPh=0; mel2ModPh=0;
+  mel2SampleCount=99999999; mel2Freq=0; mel2TargetFreq=0;
+  mel2EnvLevel=0; mel2Attacking=false; mel2AttackPh=0;
+  mel2Memory.motif=[]; mel2Memory.cell=null; mel2Memory.motifAge=0;
+  mel2Memory.inPhrase=false; mel2Memory.phraseNotes=[];
+  mel2Memory.phraseIdx=0; mel2Memory.silenceLeft=3;
   buildMelodyScale();
 
   var bs = isMobile ? 4096 : 1024;
@@ -1256,7 +1445,8 @@ function toggle() {
     _melFloor = P.melSustain * 0.25;
     _samplesPerChord = P.chordSpeed * sampleRate;
     _samplesPerNote = P.melodySpeed * sampleRate;
-    _melAttackRate = 1.0 / (sampleRate * 0.15); // 150ms attack suave
+    _samplesPerNote2 = P.melodySpeed * 1.3 * sampleRate; // mel2 un poco mas lenta
+    _melAttackRate = 1.0 / (sampleRate * 0.08); // 80ms attack — mas presencia
     var oL=e.outputBuffer.getChannelData(0);
     var oR=e.outputBuffer.getChannelData(1);
     var bv=P.binauralVol, bb=P.binauralBeat, bHz=P.baseHz;
