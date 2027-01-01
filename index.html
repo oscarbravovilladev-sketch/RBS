@@ -121,7 +121,7 @@
 </div>
 <div style="font-size:8px;color:#444;letter-spacing:1px;margin:10px 0 10px;text-align:center">ACCIONES</div>
 <div style="display:flex;gap:5px;justify-content:center;margin-bottom:8px">
-  <button class="preset-btn dir-action" onclick="doSave()">GUARDAR SLOT</button>
+  <button class="preset-btn dir-action" id="save-btn" onclick="doSave()">GUARDAR SLOT</button>
   <button class="preset-btn dir-action" onclick="doReset()">RESET SLOT</button>
   <button class="preset-btn dir-action" onclick="doResetAll()">RESET ALL</button>
 </div>
@@ -1341,24 +1341,46 @@ var TRANS_KEYS=['baseHz','carrierVol','fifthVol','padVol','earthVol','choirVol',
 
 function startTransition(target) {
   transFrom={}; transTo=target; transProgress=0;
+  var discretesDone=false;
+  // Guardar melodia vol original para el crossfade
+  var melVolFrom=P.melodyVol, melVolTo=target.melodyVol!==undefined?target.melodyVol:P.melodyVol;
   for(var i=0;i<TRANS_KEYS.length;i++){
     var k=TRANS_KEYS[i];
     transFrom[k]=P[k];
   }
-  // Params discretos: cambiar al inicio
-  if(target._recipe) loadRecipe(target._recipe);
-  if(target._melStyle) setMelStyle(target._melStyle);
-  if(target._melScale) setMelScale(target._melScale);
-  loadProg(PRESETS[currentPresetName] ? PRESETS[currentPresetName].prog||'none' : 'none');
 
   if(transTimer) clearInterval(transTimer);
-  var steps=20, step=0; // 20 pasos x 250ms = 5 segundos
+  var steps=40, step=0; // 40 pasos x 250ms = 10 segundos
+  var mid=Math.floor(steps/2); // punto medio para cambio discreto
   transTimer=setInterval(function(){
     step++;
     var t=step/steps;
     t=t*t*(3-2*t); // smoothstep easing
+
+    // Crossfade melodia: baja a 0 en la primera mitad, sube en la segunda
+    if(step<=mid){
+      // Primera mitad: fundir melodia a 0
+      var fade=1.0-step/mid;
+      P.melodyVol=melVolFrom*fade;
+    } else {
+      // Segunda mitad: subir melodia al target
+      var fade=(step-mid)/(steps-mid);
+      fade=fade*fade*(3-2*fade);
+      P.melodyVol=melVolTo*fade;
+    }
+
+    // Cambiar params discretos en el punto medio (melodia en silencio)
+    if(step>=mid && !discretesDone){
+      discretesDone=true;
+      if(target._recipe) loadRecipe(target._recipe);
+      if(target._melStyle) setMelStyle(target._melStyle);
+      if(target._melScale) setMelScale(target._melScale);
+      loadProg(PRESETS[currentPresetName] ? PRESETS[currentPresetName].prog||'none' : 'none');
+    }
+
     for(var i=0;i<TRANS_KEYS.length;i++){
       var k=TRANS_KEYS[i];
+      if(k==='melodyVol') continue; // manejado por crossfade
       if(transFrom[k]!==undefined && transTo[k]!==undefined){
         P[k]=transFrom[k]+(transTo[k]-transFrom[k])*t;
       }
@@ -1437,9 +1459,17 @@ function highlightUserSlots() {
     b.classList.toggle('active', isActive);
     b.classList.toggle('saved', hasSave);
     b.classList.toggle('empty', !hasSave);
-    // Activo: color pleno. Resto: lavado. Sin director: todos normales
     b.style.opacity = (activeUserSlot<0) ? '' : (isActive ? '1' : '0.5');
   });
+  // Color del boton GUARDAR: verde = nuevo, azul = sobreescribir
+  var sv=document.getElementById('save-btn');
+  if(sv && activeUserSlot>=0){
+    var exists=!!localStorage.getItem(slotKey(activeUserSlot));
+    sv.style.color=exists?'#8a7':'#5b4';
+    sv.style.borderColor=exists?'rgba(130,160,100,0.4)':'rgba(80,180,60,0.4)';
+  } else if(sv){
+    sv.style.color=''; sv.style.borderColor='';
+  }
 }
 
 function syncDurButtons(d) {
