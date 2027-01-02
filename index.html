@@ -228,6 +228,11 @@
          oninput="P.fmDepth=this.value/100;U('fmv',f2(this.value/100))">
 </div>
 <div class="ctrl">
+  <label>VOCAL <span id="ctv">ooh — aah</span></label>
+  <input type="range" id="sl_chordtone" min="0" max="100" value="70"
+         oninput="P.chordTone=parseFloat(this.value);var v=Math.round(this.value);U('ctv',v<30?'ooh':v<70?'ooh — aah':'aah');for(var j=0;j<3;j++)calcFormantWeights(chordCurrentFreq[j],chordFormantW[j])">
+</div>
+<div class="ctrl">
   <label>CHORD SPEED s <span id="spv">12</span></label>
   <input type="range" id="sl_chordspeed" min="4" max="40" value="12" step="1"
          oninput="P.chordSpeed=parseFloat(this.value);U('spv',this.value)">
@@ -419,7 +424,7 @@ var P = {
   warmth:0.85, carrierDetune:5.0, padDetune:7.0,
   choirSpread:8.0, vibratoDepth:0.30,
   driftScale:1.0, amDepth:0.40, earthDetune:0.30,
-  chordVol:0.0, fmDepth:0.10, chordSpeed:12,
+  chordVol:0.0, fmDepth:0.10, chordTone:43, chordSpeed:12,
   melodyVol:0.0, melodySpeed:5, melodyFM:0.15, melSustain:0.5,
   binauralVol:0.0, binauralBeat:0.0
 };
@@ -584,7 +589,10 @@ var RECIPE_PROG = {
   dream:  [[1, 5/4, 3/2], [1, 6/5, 8/5], [4/3, 5/3, 2], [1, 5/4, 3/2]],
   suspended: [[1, 4/3, 3/2], [3/2, 2, 9/4], [1, 4/3, 3/2], [4/3, 16/9, 2]],
   modal:     [[1, 3/2, 2], [1, 4/3, 2], [1, 5/4, 2], [1, 3/2, 2]],
-  luminous:  [[1, 5/4, 5/3], [1, 3/2, 2], [5/4, 5/3, 5/2], [1, 5/4, 5/3]]
+  luminous:  [[1, 5/4, 5/3], [1, 3/2, 2], [5/4, 5/3, 5/2], [1, 5/4, 5/3]],
+  ethereal:  [[1, 3/2, 3], [4/3, 2, 8/3], [1, 2, 3], [3/2, 2, 3]],
+  descent:   [[3/2, 2, 5/2], [4/3, 5/3, 2], [1, 5/4, 3/2], [1, 3/2, 2]],
+  glass:     [[1, 5/4, 2], [9/8, 3/2, 9/4], [1, 4/3, 2], [1, 5/4, 2]]
 };
 
 // Presets completos
@@ -617,7 +625,7 @@ var PRESETS = {
               info:'OM sagrado — campanas sobre quintas abiertas' },
   procesion:{ hz:65.41, carrier:0.20,fifth:0.10,pad:0.05,earth:0.55,choir:0.15, warmth:0.88,cdet:3,  edet:0.20,cspread:4, vib:0.15,drift:0.3, am:0.25, chordVol:0.45,fmDepth:0.18,chordSpeed:20, melodyVol:0.20,melodySpeed:8,melodyFM:0.18, recipe:'quintas',prog:'minor',melStyle:'narrativo',melScale:'Profunda',
               info:'Procesion medieval — frases narrativas profundas sobre quintas' },
-  susurro:  { hz:174.0, carrier:0.10,fifth:0.0, pad:0.0, earth:0.20,choir:0.0,  warmth:0.90,cdet:2,  edet:0.10,cspread:3, vib:0.10,drift:0.2, am:0.15, chordVol:0,fmDepth:0.05,chordSpeed:20, melodyVol:0.15,melodySpeed:10,melodyFM:0.05, recipe:'consonante',prog:'none',melStyle:'puntillista',melScale:'Pentatonica',
+  susurro:  { hz:174.0, carrier:0.10,fifth:0.0, pad:0.0, earth:0.20,choir:0.0,  warmth:0.90,cdet:2,  edet:0.10,cspread:3, vib:0.10,drift:0.2, am:0.15, chordVol:0,fmDepth:0.05,chordSpeed:20, melodyVol:0.15,melodySpeed:10,melodyFM:0.05, recipe:'consonante',prog:'ethereal',melStyle:'puntillista',melScale:'Pentatonica',
               info:'Casi silencio — gotas minimas sobre un hilo de drone' },
   koto:     { hz:196.0, carrier:0.05,fifth:0.0, pad:0.0, earth:0.60,choir:0.0,  warmth:0.70,cdet:4,  edet:0.40,cspread:5, vib:0.10,drift:0.8, am:0.45, chordVol:0,fmDepth:0.10,chordSpeed:18, melodyVol:0.20,melodySpeed:8,melodyFM:0.20, recipe:'wabi',prog:'suspended',melStyle:'puntillista',melScale:'Miyako',
               info:'Wabi-sabi — imperfeccion bella. Gotas Miyako sobre cuartas suspendidas' },
@@ -627,11 +635,11 @@ var PRESETS = {
               info:'Fiordo — quintas heladas, espacio inmenso. Suspiros lentos' },
   sabana:   { hz:196.0, carrier:0.10,fifth:0.10,pad:0.10,earth:0.70,choir:0.15, warmth:0.80,cdet:5,  edet:0.35,cspread:7, vib:0.30,drift:1.0, am:0.55, chordVol:0.40,fmDepth:0.15,chordSpeed:8,  melodyVol:0.35,melodySpeed:3.5,melodyFM:0.15, recipe:'kora',prog:'minor',melStyle:'arpegio',melScale:'Pentatonica',
               info:'Sabana africana — calor, terceras menores, arpegios pentatonicos' },
-  desierto: { hz:174.0, carrier:0.20,fifth:0.0, pad:0.10,earth:0.75,choir:0.30, warmth:0.75,cdet:5,  edet:0.30,cspread:8, vib:0.45,drift:0.9, am:0.50, chordVol:0,fmDepth:0.12,chordSpeed:16, melodyVol:0.25,melodySpeed:5,melodyFM:0.12, recipe:'desierto',prog:'none',melStyle:'narrativo',melScale:'Hijaz',
+  desierto: { hz:174.0, carrier:0.20,fifth:0.0, pad:0.10,earth:0.75,choir:0.30, warmth:0.75,cdet:5,  edet:0.30,cspread:8, vib:0.45,drift:0.9, am:0.50, chordVol:0,fmDepth:0.12,chordSpeed:16, melodyVol:0.25,melodySpeed:5,melodyFM:0.12, recipe:'desierto',prog:'descent',melStyle:'narrativo',melScale:'Hijaz',
               info:'Desierto — cuartos de tono, intervalos neutros, frases Hijaz' },
   plenum:   { hz:264.0, carrier:0.20,fifth:0.15,pad:0.12,earth:0.70,choir:0.45, warmth:0.72,cdet:5,  edet:0.30,cspread:8, vib:0.30,drift:0.8, am:0.40, chordVol:0.55,fmDepth:0.12,chordSpeed:10, melodyVol:0.30,melodySpeed:4,melodyFM:0.12, recipe:'aurora',prog:'luminous',melStyle:'arpegio',melScale:'Luminosa',
               info:'Plenum — todas las capas vivas. Arpegios luminosos, celebracion cosmica' },
-  noche:    { hz:528.0, carrier:0.05,fifth:0.0, pad:0.06,earth:0.35,choir:0.10, warmth:0.55,cdet:8,  edet:0.45,cspread:10,vib:0.15,drift:1.2, am:0.60, chordVol:0,fmDepth:0.08,chordSpeed:14, melodyVol:0.15,melodySpeed:9,melodyFM:0.25, recipe:'gamelan',prog:'none',melStyle:'puntillista',melScale:'Slendro',
+  noche:    { hz:528.0, carrier:0.05,fifth:0.0, pad:0.06,earth:0.35,choir:0.10, warmth:0.55,cdet:8,  edet:0.45,cspread:10,vib:0.15,drift:1.2, am:0.60, chordVol:0,fmDepth:0.08,chordSpeed:14, melodyVol:0.15,melodySpeed:9,melodyFM:0.25, recipe:'gamelan',prog:'glass',melStyle:'puntillista',melScale:'Slendro',
               info:'Noche — 528Hz susurrado. Gotas metalicas Slendro como luciernagas' }
 };
 
@@ -668,6 +676,33 @@ var chordIdx=0;
 var currentProg=[];
 var chordGlideAlpha=0;
 var CHORD_GAINS=[0.35, 0.28, 0.22]; // root > third > fifth
+// Coro celestial con formantes — soprano "aah"
+// F1=800Hz F2=1150Hz F3=2900Hz
+var chordCarrPh2=[0,0,0];
+var chordVibPh=[0,0,0,0,0,0];
+var CHOIR_DETUNE=[1.003, 0.997]; // ±5 cents entre pares — shimmer coral
+var CHOIR_VIB_RATE=[0.08, 0.11, 0.09, 0.07, 0.12, 0.10]; // vibrato muy lento
+var CHOIR_VIB_DEPTH=0.002;
+// Pesos de armonicos precomputados por nota (se recalculan al cambiar acorde)
+var chordFormantW=[[0.5,0.7,0.5,0.3,0.15],[0.5,0.7,0.5,0.3,0.15],[0.5,0.7,0.5,0.3,0.15]];
+// Formantes vocales: interpola entre "ooh" (tone=0) y "aah" (tone=100)
+// ooh: F1=325 F2=700 F3=2700   aah: F1=800 F2=1150 F3=2900
+var FORM_OOH=[325,700,2700], FORM_AAH=[800,1150,2900];
+var FORM_BW=[100,120,150], FORM_A=[1.0,0.7,0.25];
+function calcFormantWeights(freq, dest) {
+  var t=P.chordTone/100;
+  var F=[FORM_OOH[0]+(FORM_AAH[0]-FORM_OOH[0])*t,
+         FORM_OOH[1]+(FORM_AAH[1]-FORM_OOH[1])*t,
+         FORM_OOH[2]+(FORM_AAH[2]-FORM_OOH[2])*t];
+  for(var h=0;h<5;h++){
+    var hf=freq*(h+1), w=0.05;
+    for(var f=0;f<3;f++){
+      var d=(hf-F[f])/FORM_BW[f]; w+=FORM_A[f]*Math.exp(-0.5*d*d);
+    }
+    dest[h]=Math.min(w,1.0);
+  }
+}
+var PROG_FM_RATIO={major:1.5, minor:1, sacred:1, dream:2, suspended:1, modal:1, luminous:1.5, ethereal:2, descent:1, glass:3};
 
 // Melody voice — synthesis
 var melodyCarrPh=0, melodyModPh=0, melodyVibPh=0, melodyFifthPh=0, melodySubPh=0;
@@ -862,13 +897,16 @@ function loadRecipe(name) {
 
 function loadProg(name) {
   currentProg = RECIPE_PROG[name] || [];
+  var ratio = PROG_FM_RATIO[name] || 2;
+  P.chordTone = Math.round((ratio - 0.5) / 3.5 * 100);
   chordIdx = 0;
   chordSampleCount = 0;
   if (currentProg.length > 0) {
     var chord = currentProg[0];
     for (var i=0; i<3 && i<chord.length; i++) {
-      chordTargetFreq[i] = P.baseHz * chord[i];
+      chordTargetFreq[i] = P.baseHz * chord[i] * 2;
       chordCurrentFreq[i] = chordTargetFreq[i];
+      calcFormantWeights(chordTargetFreq[i], chordFormantW[i]);
     }
   }
   // Glide: exponential smoothing, ~2 seconds
@@ -1205,31 +1243,43 @@ function gen() {
       chordIdx = (chordIdx + 1) % currentProg.length;
       var chord = currentProg[chordIdx];
       for(var i=0; i<3 && i<chord.length; i++) {
-        chordTargetFreq[i] = P.baseHz * chord[i];
+        chordTargetFreq[i] = P.baseHz * chord[i] * 2;
+        calcFormantWeights(chordTargetFreq[i], chordFormantW[i]);
       }
     }
     var progress = chordSampleCount / _samplesPerChord;
+    // Envolvente organica: attack cuadratico, release cubico
     var env = 1.0;
-    if(progress < 0.15) env = progress / 0.15;
-    else if(progress > 0.85) env = (1.0 - progress) / 0.15;
+    if(progress < 0.12) { var a=progress/0.12; env=a*a; }
+    else if(progress > 0.75) { var r=(1.0-progress)/0.25; env=r*r*r; }
 
     var cMix = 0;
     var chVoices = isMobile ? 2 : 3;
     for(var i=0; i<chVoices; i++) {
       chordCurrentFreq[i] += (chordTargetFreq[i] - chordCurrentFreq[i]) * chordGlideAlpha;
       if(isMobile) {
-        // Mobile: sine directa, sin FM ni AM
         cMix += lkS(chordCarrPh[i]) * CHORD_GAINS[i] * env;
         chordCarrPh[i] = adv(chordCarrPh[i], chordCurrentFreq[i]);
       } else {
-        var modVal = lkS(chordModPh[i]) * P.fmDepth;
-        chordModPh[i] = adv(chordModPh[i], chordCurrentFreq[i] * 2);
-        var ph = chordCarrPh[i] + modVal;
-        ph = ph - Math.floor(ph);
-        var am = 0.7 + 0.3 * lkS(chordAmPh[i]);
-        chordAmPh[i] = adv(chordAmPh[i], 0.06 + i*0.02);
-        cMix += lkS(ph) * CHORD_GAINS[i] * am * env;
-        chordCarrPh[i] = adv(chordCarrPh[i], chordCurrentFreq[i]);
+        var w = chordFormantW[i];
+        // Voz A — ligeramente aguda + vibrato
+        var vib1 = 1.0 + lkS(chordVibPh[i*2]) * CHOIR_VIB_DEPTH;
+        var f1 = chordCurrentFreq[i] * CHOIR_DETUNE[0] * vib1;
+        var phA = chordCarrPh[i];
+        var vA = lkS(phA)*w[0] + lkS(phA*2)*w[1] + lkS(phA*3)*w[2] + lkS(phA*4)*w[3] + lkS(phA*5)*w[4];
+        vA *= 0.4; // normalizar
+        cMix += vA * CHORD_GAINS[i] * 0.5 * env;
+        chordCarrPh[i] = adv(chordCarrPh[i], f1);
+        chordVibPh[i*2] = adv(chordVibPh[i*2], CHOIR_VIB_RATE[i*2]);
+        // Voz B — ligeramente grave + vibrato
+        var vib2 = 1.0 + lkS(chordVibPh[i*2+1]) * CHOIR_VIB_DEPTH;
+        var f2 = chordCurrentFreq[i] * CHOIR_DETUNE[1] * vib2;
+        var phB = chordCarrPh2[i];
+        var vB = lkS(phB)*w[0] + lkS(phB*2)*w[1] + lkS(phB*3)*w[2] + lkS(phB*4)*w[3] + lkS(phB*5)*w[4];
+        vB *= 0.4;
+        cMix += vB * CHORD_GAINS[i] * 0.5 * env;
+        chordCarrPh2[i] = adv(chordCarrPh2[i], f2);
+        chordVibPh[i*2+1] = adv(chordVibPh[i*2+1], CHOIR_VIB_RATE[i*2+1]);
       }
     }
     out += cMix * P.chordVol;
@@ -1354,6 +1404,7 @@ function updateAllSliders() {
     sl_choir:[P.choirVol*100,'chv',f2(P.choirVol)],
     sl_chordvol:[P.chordVol*100,'acv',f2(P.chordVol)],
     sl_fmdepth:[P.fmDepth*100,'fmv',f2(P.fmDepth)],
+    sl_chordtone:[P.chordTone,'ctv',P.chordTone<30?'ooh':P.chordTone<70?'ooh — aah':'aah'],
     sl_chordspeed:[P.chordSpeed,'spv',P.chordSpeed.toFixed(0)],
     sl_melodyvol:[P.melodyVol*100,'mlv',f2(P.melodyVol)],
     sl_melodyspeed:[P.melodySpeed,'msv',P.melodySpeed.toFixed(1)],
@@ -1424,7 +1475,7 @@ var transTimer=null, transFrom={}, transTo={}, transProgress=0;
 var TRANS_KEYS=['baseHz','carrierVol','fifthVol','padVol','earthVol','choirVol',
   'warmth','carrierDetune','earthDetune','padDetune','choirSpread',
   'vibratoDepth','driftScale','amDepth',
-  'chordVol','fmDepth','chordSpeed',
+  'chordVol','fmDepth','chordTone','chordSpeed',
   'melodyVol','melodySpeed','melodyFM','melSustain',
   'binauralVol','binauralBeat','masterVol'];
 
@@ -1699,7 +1750,7 @@ function toggle() {
   cPhase=[0,0,0]; fPhase=0; pPhase=[0,0]; lpState=0;
   ePhase=new Float32Array(10); eDriftPhase=new Float32Array(10);
   chPhase=new Float32Array(8); chVibPhase=new Float32Array(8); chAMPhase=new Float32Array(8);
-  chordCarrPh=[0,0,0]; chordModPh=[0,0,0]; chordAmPh=[0,0,0];
+  chordCarrPh=[0,0,0]; chordCarrPh2=[0,0,0]; chordVibPh=[0,0,0,0,0,0];
   chordSampleCount=0; chordIdx=0;
   melodyCarrPh=0; melodyModPh=0; melodyVibPh=0; melodyFifthPh=0; melodySubPh=0;
   melodySampleCount=99999999; melodyFreq=0; melodyTargetFreq=0;
