@@ -215,17 +215,12 @@
 </div>
 
 <div class="sep"></div>
-<div class="section">ACORDES FM</div>
+<div class="section">CORO</div>
 
 <div class="ctrl">
-  <label>ACORDE VOL <span id="acv">0.00</span></label>
+  <label>CORO VOL <span id="acv">0.00</span></label>
   <input type="range" id="sl_chordvol" min="0" max="100" value="0"
          oninput="P.chordVol=this.value/100;U('acv',f2(this.value/100))">
-</div>
-<div class="ctrl">
-  <label>FM DEPTH <span id="fmv">0.10</span></label>
-  <input type="range" id="sl_fmdepth" min="0" max="100" value="10"
-         oninput="P.fmDepth=this.value/100;U('fmv',f2(this.value/100))">
 </div>
 <div class="ctrl">
   <label>VOCAL <span id="ctv">ooh — aah</span></label>
@@ -233,7 +228,12 @@
          oninput="P.chordTone=parseFloat(this.value);var v=Math.round(this.value);U('ctv',v<30?'ooh':v<70?'ooh — aah':'aah');for(var j=0;j<3;j++)calcFormantWeights(chordCurrentFreq[j],chordFormantW[j])">
 </div>
 <div class="ctrl">
-  <label>CHORD SPEED s <span id="spv">12</span></label>
+  <label>REGISTRO <span id="crv">×2.0</span></label>
+  <input type="range" id="sl_chordregister" min="0" max="100" value="75"
+         oninput="P.chordRegister=parseFloat(this.value);U('crv','×'+Math.pow(2,(this.value-50)/25).toFixed(1))">
+</div>
+<div class="ctrl">
+  <label>CORO SPEED s <span id="spv">12</span></label>
   <input type="range" id="sl_chordspeed" min="4" max="40" value="12" step="1"
          oninput="P.chordSpeed=parseFloat(this.value);U('spv',this.value)">
 </div>
@@ -424,7 +424,7 @@ var P = {
   warmth:0.85, carrierDetune:5.0, padDetune:7.0,
   choirSpread:8.0, vibratoDepth:0.30,
   driftScale:1.0, amDepth:0.40, earthDetune:0.30,
-  chordVol:0.0, fmDepth:0.10, chordTone:43, chordSpeed:12,
+  chordVol:0.0, fmDepth:0.10, chordTone:70, chordRegister:75, chordSpeed:12,
   melodyVol:0.0, melodySpeed:5, melodyFM:0.15, melSustain:0.5,
   binauralVol:0.0, binauralBeat:0.0
 };
@@ -668,7 +668,7 @@ var lpState=0;
 var carrierRatios=[1,1,1]; // active carrier ratios from recipe
 
 // Chord FM voices (3 notas por acorde)
-var chordCarrPh=[0,0,0], chordModPh=[0,0,0], chordAmPh=[0,0,0];
+var chordCarrPh=[0,0,0];
 var chordCurrentFreq=[220,275,330]; // glide targets
 var chordTargetFreq=[220,275,330];
 var chordSampleCount=0;
@@ -677,12 +677,8 @@ var currentProg=[];
 var chordGlideAlpha=0;
 var CHORD_GAINS=[0.35, 0.28, 0.22]; // root > third > fifth
 // Coro celestial con formantes — soprano "aah"
-// F1=800Hz F2=1150Hz F3=2900Hz
 var chordCarrPh2=[0,0,0];
-var chordVibPh=[0,0,0,0,0,0];
-var CHOIR_DETUNE=[1.003, 0.997]; // ±5 cents entre pares — shimmer coral
-var CHOIR_VIB_RATE=[0.08, 0.11, 0.09, 0.07, 0.12, 0.10]; // vibrato muy lento
-var CHOIR_VIB_DEPTH=0.002;
+var CHOIR_DETUNE_A=1.003, CHOIR_DETUNE_B=0.997; // ±5 cents shimmer
 // Pesos de armonicos precomputados por nota (se recalculan al cambiar acorde)
 var chordFormantW=[[0.5,0.7,0.5,0.3,0.15],[0.5,0.7,0.5,0.3,0.15],[0.5,0.7,0.5,0.3,0.15]];
 // Formantes vocales: interpola entre "ooh" (tone=0) y "aah" (tone=100)
@@ -691,18 +687,17 @@ var FORM_OOH=[325,700,2700], FORM_AAH=[800,1150,2900];
 var FORM_BW=[100,120,150], FORM_A=[1.0,0.7,0.25];
 function calcFormantWeights(freq, dest) {
   var t=P.chordTone/100;
-  var F=[FORM_OOH[0]+(FORM_AAH[0]-FORM_OOH[0])*t,
-         FORM_OOH[1]+(FORM_AAH[1]-FORM_OOH[1])*t,
-         FORM_OOH[2]+(FORM_AAH[2]-FORM_OOH[2])*t];
+  var f0=FORM_OOH[0]+(FORM_AAH[0]-FORM_OOH[0])*t;
+  var f1=FORM_OOH[1]+(FORM_AAH[1]-FORM_OOH[1])*t;
+  var f2=FORM_OOH[2]+(FORM_AAH[2]-FORM_OOH[2])*t;
   for(var h=0;h<5;h++){
     var hf=freq*(h+1), w=0.05;
-    for(var f=0;f<3;f++){
-      var d=(hf-F[f])/FORM_BW[f]; w+=FORM_A[f]*Math.exp(-0.5*d*d);
-    }
-    dest[h]=Math.min(w,1.0);
+    var d0=(hf-f0)/FORM_BW[0]; w+=FORM_A[0]*Math.exp(-0.5*d0*d0);
+    var d1=(hf-f1)/FORM_BW[1]; w+=FORM_A[1]*Math.exp(-0.5*d1*d1);
+    var d2=(hf-f2)/FORM_BW[2]; w+=FORM_A[2]*Math.exp(-0.5*d2*d2);
+    dest[h]=Math.min(w,1.0)*0.4; // *0.4 normalizado aqui
   }
 }
-var PROG_FM_RATIO={major:1.5, minor:1, sacred:1, dream:2, suspended:1, modal:1, luminous:1.5, ethereal:2, descent:1, glass:3};
 
 // Melody voice — synthesis
 var melodyCarrPh=0, melodyModPh=0, melodyVibPh=0, melodyFifthPh=0, melodySubPh=0;
@@ -897,14 +892,13 @@ function loadRecipe(name) {
 
 function loadProg(name) {
   currentProg = RECIPE_PROG[name] || [];
-  var ratio = PROG_FM_RATIO[name] || 2;
-  P.chordTone = Math.round((ratio - 0.5) / 3.5 * 100);
   chordIdx = 0;
   chordSampleCount = 0;
   if (currentProg.length > 0) {
     var chord = currentProg[0];
     for (var i=0; i<3 && i<chord.length; i++) {
-      chordTargetFreq[i] = P.baseHz * chord[i] * 2;
+      var reg = Math.pow(2, (P.chordRegister-50)/25);
+      chordTargetFreq[i] = P.baseHz * chord[i] * reg;
       chordCurrentFreq[i] = chordTargetFreq[i];
       calcFormantWeights(chordTargetFreq[i], chordFormantW[i]);
     }
@@ -1243,7 +1237,8 @@ function gen() {
       chordIdx = (chordIdx + 1) % currentProg.length;
       var chord = currentProg[chordIdx];
       for(var i=0; i<3 && i<chord.length; i++) {
-        chordTargetFreq[i] = P.baseHz * chord[i] * 2;
+        var reg = Math.pow(2, (P.chordRegister-50)/25);
+        chordTargetFreq[i] = P.baseHz * chord[i] * reg;
         calcFormantWeights(chordTargetFreq[i], chordFormantW[i]);
       }
     }
@@ -1262,24 +1257,15 @@ function gen() {
         chordCarrPh[i] = adv(chordCarrPh[i], chordCurrentFreq[i]);
       } else {
         var w = chordFormantW[i];
-        // Voz A — ligeramente aguda + vibrato
-        var vib1 = 1.0 + lkS(chordVibPh[i*2]) * CHOIR_VIB_DEPTH;
-        var f1 = chordCurrentFreq[i] * CHOIR_DETUNE[0] * vib1;
+        var g = CHORD_GAINS[i] * 0.5 * env;
+        // Voz A — ligeramente aguda
         var phA = chordCarrPh[i];
-        var vA = lkS(phA)*w[0] + lkS(phA*2)*w[1] + lkS(phA*3)*w[2] + lkS(phA*4)*w[3] + lkS(phA*5)*w[4];
-        vA *= 0.4; // normalizar
-        cMix += vA * CHORD_GAINS[i] * 0.5 * env;
-        chordCarrPh[i] = adv(chordCarrPh[i], f1);
-        chordVibPh[i*2] = adv(chordVibPh[i*2], CHOIR_VIB_RATE[i*2]);
-        // Voz B — ligeramente grave + vibrato
-        var vib2 = 1.0 + lkS(chordVibPh[i*2+1]) * CHOIR_VIB_DEPTH;
-        var f2 = chordCurrentFreq[i] * CHOIR_DETUNE[1] * vib2;
+        cMix += (lkS(phA)*w[0]+lkS(phA*2)*w[1]+lkS(phA*3)*w[2]+lkS(phA*4)*w[3]+lkS(phA*5)*w[4]) * g;
+        chordCarrPh[i] = adv(chordCarrPh[i], chordCurrentFreq[i]*CHOIR_DETUNE_A);
+        // Voz B — ligeramente grave
         var phB = chordCarrPh2[i];
-        var vB = lkS(phB)*w[0] + lkS(phB*2)*w[1] + lkS(phB*3)*w[2] + lkS(phB*4)*w[3] + lkS(phB*5)*w[4];
-        vB *= 0.4;
-        cMix += vB * CHORD_GAINS[i] * 0.5 * env;
-        chordCarrPh2[i] = adv(chordCarrPh2[i], f2);
-        chordVibPh[i*2+1] = adv(chordVibPh[i*2+1], CHOIR_VIB_RATE[i*2+1]);
+        cMix += (lkS(phB)*w[0]+lkS(phB*2)*w[1]+lkS(phB*3)*w[2]+lkS(phB*4)*w[3]+lkS(phB*5)*w[4]) * g;
+        chordCarrPh2[i] = adv(chordCarrPh2[i], chordCurrentFreq[i]*CHOIR_DETUNE_B);
       }
     }
     out += cMix * P.chordVol;
@@ -1403,8 +1389,8 @@ function updateAllSliders() {
     sl_earth:[P.earthVol*100,'ev',f2(P.earthVol)],
     sl_choir:[P.choirVol*100,'chv',f2(P.choirVol)],
     sl_chordvol:[P.chordVol*100,'acv',f2(P.chordVol)],
-    sl_fmdepth:[P.fmDepth*100,'fmv',f2(P.fmDepth)],
     sl_chordtone:[P.chordTone,'ctv',P.chordTone<30?'ooh':P.chordTone<70?'ooh — aah':'aah'],
+    sl_chordregister:[P.chordRegister,'crv','×'+Math.pow(2,(P.chordRegister-50)/25).toFixed(1)],
     sl_chordspeed:[P.chordSpeed,'spv',P.chordSpeed.toFixed(0)],
     sl_melodyvol:[P.melodyVol*100,'mlv',f2(P.melodyVol)],
     sl_melodyspeed:[P.melodySpeed,'msv',P.melodySpeed.toFixed(1)],
@@ -1475,7 +1461,7 @@ var transTimer=null, transFrom={}, transTo={}, transProgress=0;
 var TRANS_KEYS=['baseHz','carrierVol','fifthVol','padVol','earthVol','choirVol',
   'warmth','carrierDetune','earthDetune','padDetune','choirSpread',
   'vibratoDepth','driftScale','amDepth',
-  'chordVol','fmDepth','chordTone','chordSpeed',
+  'chordVol','fmDepth','chordTone','chordRegister','chordSpeed',
   'melodyVol','melodySpeed','melodyFM','melSustain',
   'binauralVol','binauralBeat','masterVol'];
 
@@ -1750,7 +1736,7 @@ function toggle() {
   cPhase=[0,0,0]; fPhase=0; pPhase=[0,0]; lpState=0;
   ePhase=new Float32Array(10); eDriftPhase=new Float32Array(10);
   chPhase=new Float32Array(8); chVibPhase=new Float32Array(8); chAMPhase=new Float32Array(8);
-  chordCarrPh=[0,0,0]; chordCarrPh2=[0,0,0]; chordVibPh=[0,0,0,0,0,0];
+  chordCarrPh=[0,0,0]; chordCarrPh2=[0,0,0];
   chordSampleCount=0; chordIdx=0;
   melodyCarrPh=0; melodyModPh=0; melodyVibPh=0; melodyFifthPh=0; melodySubPh=0;
   melodySampleCount=99999999; melodyFreq=0; melodyTargetFreq=0;
